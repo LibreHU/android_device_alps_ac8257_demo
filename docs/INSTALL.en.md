@@ -11,9 +11,9 @@ have another kernel, device tree or screen: do not install it on them.
 
 > **Userdebug builds**: adb answers without authorization and `adb root` is allowed (anyone who plugs into the USB
 > port gets a root shell); SELinux is permissive while the port is brought up. Since 01/12/2026 the system apps of the
-> ROM are signed with LibreHU's private keys (release-keys), no longer the public AOSP test keys; the zip stays signed
-> with the AOSP test key during the transition (the Updates app of an older ROM still accepts it). Updating over a
-> test-keys ROM without wiping data: Android keeps the data.
+> ROM are signed with LibreHU's private keys (release-keys), no longer the public AOSP test keys; since 13/12/2026 the
+> zip too. The Updates app accepts it from a ROM of 01/12/2026 or newer; from an older (test-keys) ROM, install this
+> zip once with TWRP or LibreHU Apps. Without wiping data: Android keeps the data.
 
 ## 1. Download
 

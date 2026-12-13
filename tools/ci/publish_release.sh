@@ -42,7 +42,7 @@ sha256sum -c --quiet SHA256SUMS || { echo "::error::images artifact damaged (SHA
 # Keys of the build (keys.txt of the images artifact, written by the build workflow; absent before 01/12/2026: test)
 KEYS=$(cat keys.txt 2>/dev/null || echo test)
 if [ "$KEYS" = release ]; then
-	SIGNED="Applis systeme signees avec les release-keys de LibreHU (et non plus les test-keys publiques d'AOSP). Zip signe avec la testkey AOSP (transition : accepte par les ROM test-keys comme par les nouvelles). Mise a jour par-dessus une ROM test-keys sans effacer data : Android garde les donnees des applis systeme re-signees"
+	SIGNED="Applis systeme et zip signes avec les release-keys de LibreHU. Appli Mises a jour : depuis une ROM du 01/12/2026 ou plus recente. Depuis une ROM plus ancienne (test-keys), l'appli refuse ce zip : l'installer une fois avec TWRP ou LibreHU Apps, sans effacer data (Android garde les donnees des applis systeme re-signees)"
 else
 	SIGNED="Zip signe (test-keys)"
 fi

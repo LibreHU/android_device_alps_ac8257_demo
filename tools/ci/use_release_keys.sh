@@ -13,9 +13,11 @@
 #    releasekey when it names none: build/make/core/config.mk, DEFAULT_SYSTEM_DEV_CERTIFICATE), the vendor APKs built
 #    with LOCAL_CERTIFICATE := platform too; the LibreHU apps stay PRESIGNED (key of the LibreHU apps).
 # 2. otacerts.zip (keys the Updater app checks a downloaded zip against, RecoverySystem.verifyPackage, which trusts
-#    every certificate of the zip: getTrustedCerts) gets the AOSP testkey next to releasekey: transition, phase 1.
-#    The zip stays signed with testkey: the ROMs signed with test-keys (otacerts = testkey) and the new ones both
-#    accept it. The rule of build/make/core/Makefile only zips DEFAULT_KEY_CERT_PAIR: one certificate added here.
+#    every certificate of the zip: getTrustedCerts) = releasekey only, the DEFAULT_KEY_CERT_PAIR the rule of
+#    build/make/core/Makefile zips. Transition (vault keys/README.md): phase 1 (builds of 01/12 to 13/12/2026) added
+#    the AOSP testkey here and signed the zip with it; phases 2 and 3 (13/12/2026): zip signed with releasekey (build
+#    workflow), testkey no longer trusted. A unit still on a test-keys ROM (before 01/12/2026, otacerts = AOSP
+#    testkey) refuses such a zip in the Updates app: it installs it once with TWRP or LibreHU Apps.
 #
 # Nothing private is printed: subjects and SHA-256 fingerprints of the certificates only. The data of the unit stays:
 # Android 9 and 10 accept new signatures of the /system apps and of their shared users at an update
@@ -55,20 +57,12 @@ cat > "$D/keys.mk" <<'EOF'
 PRODUCT_DEFAULT_DEV_CERTIFICATE := vendor/lineage-priv/keys/releasekey
 EOF
 
-# otacerts.zip: + AOSP testkey. 16.0: `zip -qjX $@ $<` (zip -j: the two files keep their names, releasekey.x509.pem
-# and testkey.x509.pem); 17.1: soong_zip, one more -C / -f pair.
+# otacerts.zip: releasekey only (phase 3). A rule still listing the AOSP testkey (tree of a phase 1 run reused)
+# would make a ROM that trusts the public key: refused.
 M=build/make/core/Makefile
-T=$AOSP/testkey.x509.pem
-if grep -q -F "$T" $M; then
-	echo "otacerts.zip rule already changed (second run)"
-elif grep -q -E '^\s*\$\(hide\) zip -qjX \$@ \$<\s*$' $M; then
-	sed -i -E 's#^(\s*\$\(hide\) zip -qjX \$@ \$<)\s*$#\1 '"$T"'#' $M
-elif grep -q -E -- '-o \$@ -C \$\(dir \$\(PRIVATE_CERT\)\) -f \$\(PRIVATE_CERT\)\s*$' $M; then
-	sed -i -E 's#(-o \$@ -C \$\(dir \$\(PRIVATE_CERT\)\) -f \$\(PRIVATE_CERT\))\s*$#\1 -C '"$AOSP"' -f '"$T"'#' $M
-else
-	echo "use_release_keys: otacerts.zip rule not found in $M" >&2
+if grep -q -F "$AOSP/testkey.x509.pem" $M; then
+	echo "use_release_keys: the otacerts.zip rule of $M lists the AOSP testkey (sources of an older run?)" >&2
 	exit 3
 fi
-[ "$(grep -c -F "$T" $M)" = 1 ] || { echo "use_release_keys: otacerts.zip rule not changed once" >&2; exit 3; }
-echo "otacerts.zip: releasekey + AOSP testkey ($(grep -n -F "$T" $M | cut -d: -f1 | head -1): $(grep -F "$T" $M | sed 's/^\s*//'))"
+echo "otacerts.zip: releasekey only"
 echo "release-keys of LibreHU in $D"

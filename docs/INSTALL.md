@@ -12,8 +12,9 @@ autoradios AC8257 ont un autre noyau, un autre device tree ou un autre ecran : n
 > **Builds userdebug** : adb repond sans autorisation et `adb root` est permis (toute personne branchee sur le port
 > USB obtient un shell root) ; SELinux est permissif pendant la mise au point. Depuis le 01/12/2026, les applis systeme
 > de la ROM sont signees avec les cles privees de LibreHU (release-keys) et non plus les cles de test publiques d'AOSP ;
-> le zip reste signe avec la cle de test d'AOSP pendant la transition (l'appli Mises a jour d'une ROM plus ancienne
-> l'accepte encore). Mise a jour par-dessus une ROM test-keys sans effacer data : Android garde les donnees.
+> depuis le 13/12/2026, le zip aussi. L'appli Mises a jour l'accepte depuis une ROM du 01/12/2026 ou plus recente ;
+> depuis une ROM plus ancienne (test-keys), installer ce zip une fois avec TWRP ou LibreHU Apps. Sans effacer data :
+> Android garde les donnees.
 
 ## 1. Telecharger
 
