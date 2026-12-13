@@ -84,10 +84,12 @@ jobs:
     - name: Build recovery
       working-directory: workspace
       run: |
+        # Arbre neuf a chaque run : pas de make clean. Il echouait juste apres lunch (run 21 du 13/12/2026 :
+        # 'Failed to remove file "out/.module_paths": unlinkat ... directory not empty') ; rm -rf avant lunch.
+        rm -rf out
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         lunch ${MAKEFILE_NAME}-eng
-        make clean
         make ${BUILD_TARGET}image -j$(nproc --all) 2>&1 | tee build.log
 
     - name: Upload build log
