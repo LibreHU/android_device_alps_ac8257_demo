@@ -161,7 +161,7 @@ device/alps/ac8257_demo/tools/patch_lineage_sources.sh
 
   - `frameworks/native` (`tools/lineage-patches`) : la dalle est en portrait (720 × 1280) montée en paysage ; le stock
     la tourne avec `persist.sf.hwrotation=90` (SurfaceFlinger de MediaTek), que LineageOS ignore. SurfaceFlinger et
-    l'InputReader lisent `persist.librehu.display_rotation`, sinon `ro.librehu.display_rotation` (90, `device.mk`) :
+    l'InputReader lisent `persist.librehu.display_rotation`, sinon `ro.librehu.display_rotation` (posé au démarrage par `librehu_rotation` : MetaZone, sinon forme de l'écran) :
     image et tactile tournent ensemble.
   - `frameworks/base` (`tools/lineage-patches`) : rétroéclairage Jancar inversé (`lcd-backlight` 0 = maximum, 179 =
     minimum) ; `LightsService` convertit la luminosité d'Android (`ro.librehu.backlight_inverted`).
