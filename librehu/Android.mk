@@ -120,6 +120,15 @@ LOCAL_SRC_FILES := touchcal/librehu_touchcal.sh
 LOCAL_INIT_RC := touchcal/librehu_touchcal.rc
 include $(BUILD_PREBUILT)
 
+# Rotation de la dalle choisie au demarrage (rotation/ ; binaire statique de tools/rotation, le meme que dans la TWRP)
+include $(CLEAR_VARS)
+LOCAL_MODULE := librehu_rotation
+LOCAL_MODULE_CLASS := ETC
+LOCAL_MODULE_PATH := $(TARGET_OUT_EXECUTABLES)
+LOCAL_SRC_FILES := rotation/librehu_rotation
+LOCAL_INIT_RC := rotation/librehu_rotation.rc
+include $(BUILD_PREBUILT)
+
 # Root de KernelSU Next accorde a LibreHU-service au premier demarrage (ksugrant/), sans passer par le gestionnaire
 include $(CLEAR_VARS)
 LOCAL_MODULE := librehu_ksugrant
