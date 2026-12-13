@@ -28,7 +28,7 @@ CRC que #72, donc memes modules).
 | Fonction | Etat |
 |---|---|
 | Demarrage sans bootloop d'Android | OK (signature AVB du recovery stock) |
-| Affichage | OK, paysage (rotation 90) |
+| Affichage | OK, paysage ; rotation choisie au demarrage (`tools/rotation`) : 90 sur dalle 720x1280, 0 sur dalle 1024x600 |
 | Tactile + touches du bandeau (power, home, back, vol+, vol-) | OK (`touchfix`) |
 | Luminosite | OK (pilote inverse, corrige par `touchfix`) |
 | ADB / MTP | OK (configfs, `musb-hdrc`) |
@@ -154,6 +154,17 @@ l'extinction un kthread `jac_set_lcd_power_kthread` qui coupe l'alimentation de 
 `TW_SCREEN_BLANK_ON_BOOT` est proscrit et le post-traitement neutralise les `ioctl(FBIOBLANK)` de
 `libminuitwrp.so`. La dalle est une MIPI 720x1280 (portrait) derriere un pont LVDS ; Android utilise
 `persist.sf.hwrotation=90`.
+
+### 3 bis. Rotation (`tools/rotation`)
+Une seule TWRP pour toutes les dalles. `librehu_rotation` (C statique sans libc, comme `touchfix`, lecture seule) est lance
+par `exec_start` en `on init` et pose `persist.twrp.rotation`, que TWRP lit au demarrage de l'affichage :
+1. MetaZone de l'unite, mot `0x10033` (en degres ; le stock fait pareil : `/vendor/bin/rotationd` → `persist.sf.hwrotation`),
+   lue dans la partition brute `metazone` (2 copies, signature et version verifiees) ;
+2. sinon forme de l'ecran (`/sys/class/graphics/fb0/modes`, sinon `FBIOGET_VSCREENINFO`) : portrait → 90, paysage → 0 ;
+3. sinon 90 (et 90 aussi si l'outil ne repond pas : `setprop` juste avant).
+TWRP met le theme 1280x720 a l'echelle de l'ecran (`gui/pages.cpp`, « Scaling theme »). Journal : `dmesg | grep librehu_rotation`.
+Sur une dalle paysage (0 / 180), `touchfix` ne remappe pas `mtk-tpd` : TWRP le lit directement (a verifier sur
+une unite 1024x600 ; sinon `getevent -lp`). Test sur PC : `tools/rotation/test_host.c`.
 
 ### 4. Tactile (`tools/touchfix`)
 `mtk-tpd` (Goodix, id 0911) annonce 720x1280 mais envoie des coordonnees paysage ~1024x600, X inverse

@@ -13,6 +13,10 @@
 typedef unsigned long u64; typedef long s64; typedef unsigned short u16; typedef int s32; typedef unsigned int u32; typedef short s16;
 static s64 sys(s64 n,s64 a,s64 b,s64 c,s64 d){register s64 x8 asm("x8")=n,x0 asm("x0")=a,x1 asm("x1")=b,x2 asm("x2")=c,x3 asm("x3")=d;
  asm volatile("svc 0":"+r"(x0):"r"(x8),"r"(x1),"r"(x2),"r"(x3):"memory");return x0;}
+/* rotation de la dalle (MetaZone, sinon forme de l'ecran) : meme code que librehu_rotation, qui regle
+ * persist.twrp.rotation au demarrage (tools/rotation, init.recovery.ac8257.rc) */
+#define LR_NOLIBC
+#include "../rotation/librehu_rotation.h"
 #define SYS_openat 56
 #define SYS_close 57
 #define SYS_read 63
@@ -456,6 +460,13 @@ void start_c(s64*sp){
  {int f=op("/tmp/twbl",O_WRONLY|0100|01000);if(f>=0){sys(SYS_write,f,(s64)"180",3,0);sys(SYS_close,f,0,0,0);}}
  if(sys(SYS_clone,17/*SIGCHLD*/,0,0,0)==0){bl_loop();}
  if(sys(SYS_clone,17/*SIGCHLD*/,0,0,0)==0){mcu_loop();}
+ /* Dalle paysage (rotation 0 ou 180, ex. UJC201 1024x600) : pas de remappage, il suppose la dalle 720x1280 montee
+  * de cote (mtk-tpd en paysage, X inverse, bandeau de touches a X > 1030). TWRP lit alors mtk-tpd directement ;
+  * on garde le reveil du tactile, la luminosite, la barre d'etat et le MCU (processus fils ci-dessus). */
+ {int src,w,h,rot=lr_detect(&src,&w,&h);
+  if(rot==0||rot==180){logs("touchfix: dalle paysage, mtk-tpd laisse a TWRP\n");
+   msleep(1500);{int b=op("/sys/class/graphics/fb0/blank",O_WRONLY);if(b>=0){sys(SYS_write,b,(s64)"0",1,0);sys(SYS_close,b,0,0,0);}}
+   for(;;)msleep(60000);}}
  /* 1. peripherique virtuel (avant TWRP) */
  int u=-1;for(int i=0;i<50&&u<0;i++){u=op("/dev/uinput",O_RDWR);if(u<0)u=op("/dev/input/uinput",O_RDWR);if(u<0)msleep(100);}
  if(u<0){logs("touchfix: pas de /dev/uinput\n");sys(SYS_exit,1,0,0,0);}

@@ -5,8 +5,11 @@ on init
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "musb-hdrc"
     setprop sys.usb.ffs.aio_compat 1
-    # Dalle MIPI 720x1280 (portrait) montee en paysage : Android utilise persist.sf.hwrotation=90
+    # Rotation de la dalle (lue par TWRP au demarrage de l'affichage) : librehu_rotation (tools/rotation) prend la
+    # MetaZone de l'unite (0x10033, comme rotationd du stock), sinon la forme de l'ecran (portrait 720x1280 montee de
+    # cote = 90, paysage 1024x600 = 0). 90 si l'outil ne repond pas. Une seule TWRP pour toutes les dalles.
     setprop persist.twrp.rotation 90
+    exec_start librehu_rotation
 
 on post-fs
     # Liens attendus par les outils MTK pour la zone BOOT1 (preloader)
@@ -14,6 +17,13 @@ on post-fs
     symlink /dev/block/mmcblk0boot1 /dev/block/platform/bootdevice/by-name/preloader_b
     # tactile remappe + touches du bandeau + luminosite inversee + barre d'etat (tools/touchfix)
     start touchfix
+
+service librehu_rotation /system/bin/librehu_rotation -p persist.twrp.rotation
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
 
 service touchfix /system/bin/touchfix
     user root

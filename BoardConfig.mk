@@ -100,7 +100,8 @@ PLATFORM_VERSION := 16.1.0
 BOARD_HAS_NO_SELECT_BUTTON := true
 
 # TWRP Configuration
-# Dalle MIPI 720x1280 (fb0 portrait) montee en paysage : rotation 90 (persist.twrp.rotation, voir init.recovery.ac8257.rc)
+# Dalle MIPI 720x1280 (fb0 portrait) montee en paysage : rotation 90 ; dalle 1024x600 (paysage) : 0. Choisie au
+# demarrage par librehu_rotation (persist.twrp.rotation, voir init.recovery.ac8257.rc) ; TWRP met le theme a l'echelle.
 TW_THEME := landscape_hdpi
 TARGET_SCREEN_WIDTH := 1280
 TARGET_SCREEN_HEIGHT := 720
