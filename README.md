@@ -258,7 +258,7 @@ Couper les touches au volant : Advanced > *Steering wheel keys: on / off* (`whee
 a chaque appui. Seuls les canaux 5 / 6 (volant cable) et 7 (boitier CAN) sont coupes : molette, facade et
 telecommande restent actives ; une fenetre « Steering wheel: keys off » le rappelle a chaque appui. Revenir a la table
 par defaut : Advanced > *Steering wheel keys: reset to default table* (`wheelkeys reset`, ancien nom `clear` : supprime
-la table apprise). Ces deux entrees sont traduites dans les 19 langues de TWRP (`ujc201_theme.TR`, ecrites dans
+la table apprise). Toutes les entrees Advanced UJC201 sont traduites dans les 19 langues de TWRP (`ujc201_theme.TR`, ecrites dans
 `gui/theme/common/languages/*.xml` par `apply_twrp_patches.py` et dans `twres/languages/` par `ujc201_postprocess.py`).
 
 **Navigation aux touches** (`tools/keynav/keynav.inc`, insere dans `gui/pages.cpp` par `apply_twrp_patches.py`) :

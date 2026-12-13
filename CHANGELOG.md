@@ -8,6 +8,9 @@
   facade et telecommande restent actives. **Retour a la table par defaut** (Advanced > *Steering wheel keys: reset to
   default table*, `wheelkeys reset`). Etat affiche par `wheelkeys show` ; sortie console de `wheelkeys` en anglais.
   Les deux entrees sont traduites dans les 19 langues de TWRP.
+- **Menu Advanced UJC201 traduit** : toutes les entrees (tableau de bord, Power info, MCU info, touches au volant, USB,
+  partition boot) et les titres de la console suivent la langue de TWRP (19 langues, `{@id=anglais}` + textes ecrits
+  dans les fichiers de langue). Le tableau de bord et la barre d'etat restent en anglais.
 - **Touches au volant de tous les boitiers CAN** (Hiworld `5A A5` / `AA 55`, Raise `2E`, Raise `FD`, trames decrites
   dans une fiche) : `touchfix` lit la trame, accuse les messages et prend l'action de chaque touche dans
   `ujc201_can.conf`, que LibreHU service ecrit d'apres la fiche choisie (lignes `frame`, `order`, `lenoff`, `sum`,
