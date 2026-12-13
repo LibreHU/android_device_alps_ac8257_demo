@@ -84,11 +84,12 @@ PRODUCT_PACKAGES += \
     logpersist.start
 
 # Dalle 720 x 1280 (portrait) montee en paysage : le stock la tourne avec persist.sf.hwrotation=90 (SurfaceFlinger de
-# MediaTek). Ici SurfaceFlinger et l'InputReader de LineageOS, corriges par tools/patch_lineage_sources.sh, lisent
-# persist.librehu.display_rotation (a regler sans recompiler si l'image est a l'envers : 270), sinon cette valeur.
+# MediaTek, valeur prise par rotationd dans la MetaZone). Ici SurfaceFlinger et l'InputReader de LineageOS, corriges
+# par tools/patch_lineage_sources.sh, lisent persist.librehu.display_rotation (choix manuel), sinon
+# ro.librehu.display_rotation, pose au demarrage par librehu_rotation (MetaZone, sinon forme de l'ecran : 90 pour la
+# dalle 720 x 1280, 0 pour une dalle paysage 1024 x 600, 800 x 480, 1280 x 720).
 # Retroeclairage Jancar inverse (lcd-backlight 0 = maximum, 179 = minimum) : LightsService corrige le convertit.
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.librehu.display_rotation=90 \
     ro.librehu.backlight_inverted=true \
     ro.librehu.backlight_min=179
 
@@ -108,6 +109,10 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # Calibration d'usine de la dalle tactile au demarrage (librehu/touchcal), avant que LibreHU-service ait le root.
 PRODUCT_PACKAGES += \
     librehu_touchcal
+
+# Rotation de la dalle choisie au demarrage (librehu/rotation, tools/rotation).
+PRODUCT_PACKAGES += \
+    librehu_rotation
 
 # Musique Bluetooth en LDAC (en plus d'AAC et SBC) : la pile d'Android 10 decode le LDAC en A2DP sink si elle trouve
 # libldacBT_dec.so (bibliotheque de Sony jamais publiee) ; bluetooth/libldacdec la construit a partir du decodeur
