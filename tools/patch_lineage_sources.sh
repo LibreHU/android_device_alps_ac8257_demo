@@ -38,7 +38,7 @@
 #    et montee en paysage ; le stock la tourne avec persist.sf.hwrotation=90, propriete du SurfaceFlinger de MediaTek
 #    que celui d'AOSP ignore (il ne lit que ro.surface_flinger.primary_display_orientation, sinon le configstore, a 0
 #    dans le vendor stock). SurfaceFlinger prend persist.librehu.display_rotation (sinon ro.librehu.display_rotation,
-#    90 dans device.mk) ; l'InputReader (TouchInputMapper::findViewport) tourne le tactile interne d'autant.
+#    pose au demarrage par librehu_rotation) ; l'InputReader (TouchInputMapper::findViewport) tourne le tactile interne d'autant.
 #
 # 4. frameworks/base (lineage-patches/frameworks_base) : retroeclairage Jancar inverse (lcd-backlight 0 = maximum,
 #    179 = minimum ; le system stock compense, TWRP aussi dans touchfix) : LightsService convertit la luminosite
