@@ -161,8 +161,8 @@ device/alps/ac8257_demo/tools/patch_lineage_sources.sh
 
   - `frameworks/native` (`tools/lineage-patches`): the panel is portrait (720 × 1280) mounted landscape; the stock
     rotates it with `persist.sf.hwrotation=90` (MediaTek's SurfaceFlinger), which LineageOS ignores. SurfaceFlinger
-    and the InputReader read `persist.librehu.display_rotation`, else `ro.librehu.display_rotation` (90,
-    `device.mk`): picture and touch turn together.
+    and the InputReader read `persist.librehu.display_rotation`, else `ro.librehu.display_rotation` (set at boot by
+    `librehu_rotation`: MetaZone, else panel shape): picture and touch turn together.
   - `frameworks/base` (`tools/lineage-patches`): Jancar backlight inverted (`lcd-backlight` 0 = maximum, 179 =
     minimum); `LightsService` converts Android's brightness (`ro.librehu.backlight_inverted`).
   - `system/vold` (`tools/lineage-patches`): USB drives from a Mac. MBR type 0xaf and Apple HFS+ / APFS GPT partitions
