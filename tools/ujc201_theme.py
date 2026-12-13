@@ -20,6 +20,55 @@ OLD_NAMES = ['Power info (Vin / CPU)', 'USB: Host mode (USB drive)', 'USB: PC mo
              'MCU info (firmware version)', 'Steering wheel keys: learn', 'Steering wheel keys: show / test']
 BEGIN, END = '<!-- UJC201 begin -->', '<!-- UJC201 end -->'
 
+# Textes traduits ({@id=anglais}, resolus par TWRP) : seulement les entrees ajoutees depuis decembre 2026 ; les
+# anciennes entrees UJC201 restent en anglais. Langues = les 19 de gui/theme/common/languages (TWRP 12.1).
+EN = {
+    'ujc_wheel_toggle': 'Steering wheel keys: on / off',
+    'ujc_wheel_reset': 'Steering wheel keys: reset to default table',
+}
+ORDER = list(EN)
+TR = {
+    'cz': ['Tlačítka na volantu: zap. / vyp.', 'Tlačítka na volantu: obnovit výchozí tabulku'],
+    'de': ['Lenkradtasten: ein / aus', 'Lenkradtasten: Standardtabelle wiederherstellen'],
+    'el': ['Πλήκτρα τιμονιού: ενεργά / ανενεργά', 'Πλήκτρα τιμονιού: επαναφορά προεπιλεγμένου πίνακα'],
+    'es': ['Teclas del volante: activar / desactivar', 'Teclas del volante: restablecer la tabla predeterminada'],
+    'fr': ['Touches au volant : activer / désactiver', 'Touches au volant : revenir à la table par défaut'],
+    'hu': ['Kormánygombok: be / ki', 'Kormánygombok: alapértelmezett táblázat visszaállítása'],
+    'id': ['Tombol setir: aktif / nonaktif', 'Tombol setir: kembalikan tabel bawaan'],
+    'it': ['Tasti al volante: attiva / disattiva', 'Tasti al volante: ripristina la tabella predefinita'],
+    'nl': ['Stuurtoetsen: aan / uit', 'Stuurtoetsen: standaardtabel herstellen'],
+    'pl': ['Przyciski na kierownicy: wł. / wył.', 'Przyciski na kierownicy: przywróć domyślną tabelę'],
+    'pt_BR': ['Teclas do volante: ligar / desligar', 'Teclas do volante: restaurar a tabela padrão'],
+    'pt_PT': ['Teclas do volante: ligar / desligar', 'Teclas do volante: repor a tabela predefinida'],
+    'ru': ['Кнопки на руле: вкл. / выкл.', 'Кнопки на руле: вернуть таблицу по умолчанию'],
+    'sk': ['Tlačidlá na volante: zap. / vyp.', 'Tlačidlá na volante: obnoviť predvolenú tabuľku'],
+    'sl': ['Tipke na volanu: vklop / izklop', 'Tipke na volanu: ponastavi privzeto tabelo'],
+    'sv': ['Rattknappar: på / av', 'Rattknappar: återställ standardtabellen'],
+    'tr': ['Direksiyon tuşları: aç / kapat', 'Direksiyon tuşları: varsayılan tabloya sıfırla'],
+    'uk': ['Кнопки на кермі: увімк. / вимк.', 'Кнопки на кермі: повернути типову таблицю'],
+}
+SB, SE = '<!-- UJC201 strings begin -->', '<!-- UJC201 strings end -->'
+
+def t(i):
+    """reference a un texte traduit du theme"""
+    return '{@%s=%s}' % (i, EN[i])
+
+def esc(v):
+    return v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+def language(code, s):
+    """ajoute les textes ujc_* au fichier de langue <code>.xml (anglais pour un code inconnu) ; idempotent"""
+    s = re.sub(r'[ \t]*' + re.escape(SB) + r'.*?' + re.escape(SE) + r'\n', '', s, flags=re.S)
+    vals = TR.get(code, [EN[k] for k in ORDER])
+    assert len(vals) == len(ORDER), code
+    blk = '\t\t' + SB + '\n' + ''.join('\t\t<string name="%s">%s</string>\n' % (k, esc(v))
+                                       for k, v in zip(ORDER, vals)) + '\t\t' + SE + '\n'
+    i = s.rfind('</resources>')
+    if i < 0:
+        raise SystemExit('ujc201_theme: </resources> introuvable (%s.xml)' % code)
+    j = s.rfind('\n', 0, i) + 1
+    return s[:j] + blk + s[j:]
+
 def term_actions(cmd, title, back, ind):
     """sortie du script dans la console : action_page + terminalcommand (sortie ligne par ligne)"""
     t = '\t' * ind
@@ -53,6 +102,8 @@ def adv_block(dash):
     s += term_item('MCU info (firmware version)', '/system/bin/mcuinfo', 'MCU info')
     s += term_item('Steering wheel keys: learn', '/system/bin/wheelkeys learn', 'Steering wheel keys: learn')
     s += term_item('Steering wheel keys: show / test', '/system/bin/wheelkeys show', 'Steering wheel keys')
+    s += term_item(t('ujc_wheel_toggle'), '/system/bin/wheelkeys toggle', t('ujc_wheel_toggle'))
+    s += term_item(t('ujc_wheel_reset'), '/system/bin/wheelkeys reset', t('ujc_wheel_reset'))
     s += term_item('USB: Host mode (USB drive)', '/system/bin/usbmode host', 'USB: Host mode')
     s += term_item('USB: PC mode (ADB / MTP)', '/system/bin/usbmode device', 'USB: PC mode')
     s += zip_item('Boot partition: grow to 32 MiB (Android 10+)', 'librehu_boot32_twrp.zip')

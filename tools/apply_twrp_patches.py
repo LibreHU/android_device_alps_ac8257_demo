@@ -663,6 +663,12 @@ def main():
     l2, u2, msg = ujc201_theme.apply(open(la, encoding='utf-8').read(), open(ui, encoding='utf-8').read(), dash=True)
     open(la, 'w', encoding='utf-8').write(l2); open(ui, 'w', encoding='utf-8').write(u2)
     print('theme :', ', '.join(msg))
+    ld = j('gui/theme/common/languages')
+    codes = sorted(f[:-4] for f in os.listdir(ld) if f.endswith('.xml'))
+    for c in codes:
+        f = os.path.join(ld, c + '.xml')
+        open(f, 'w', encoding='utf-8').write(ujc201_theme.language(c, open(f, encoding='utf-8').read()))
+    print('langues :', ' '.join(c if c in ujc201_theme.TR or c == 'en' else c + '(en)' for c in codes))
     # Render d'abord (le marqueur UJC201-popup est dans le bloc insere avant Render), puis Update
     patch(j('gui/pages.cpp'), PAGES_RENDER_OLD, PAGES_RENDER_NEW, 'UJC201-popup')
     patch(j('gui/pages.cpp'), PAGES_UPDATE_OLD, PAGES_UPDATE_NEW, 'UJC201 : fenetre apparue')
