@@ -10,7 +10,12 @@
   Les deux entrees sont traduites dans les 19 langues de TWRP.
 - **Menu Advanced UJC201 traduit** : toutes les entrees (tableau de bord, Power info, MCU info, touches au volant, USB,
   partition boot) et les titres de la console suivent la langue de TWRP (19 langues, `{@id=anglais}` + textes ecrits
-  dans les fichiers de langue). Le tableau de bord et la barre d'etat restent en anglais.
+  dans les fichiers de langue).
+- **Tableau de bord et barre d'etat traduits** : titres, cartes, boutons, etats ON / OFF (un texte par etat, choisi par
+  condition sur `property.ujc201.acc` / `hb` / `ill`), « no answer from MCU », « none yet ». Le patch `gui/pages.cpp`
+  relit ces proprietes toutes les 250 ms (`ujc201_props_update`) : TWRP ne reevalue sinon ces conditions qu'au
+  changement de page (les couleurs des pastilles du tableau de bord etaient deja dans ce cas). Restent tels quels :
+  unites, references de puces, ligne CPU / Vin de la barre d'etat (ecrite par `touchfix`), fenetres de `touchfix`.
 - **Touches au volant de tous les boitiers CAN** (Hiworld `5A A5` / `AA 55`, Raise `2E`, Raise `FD`, trames decrites
   dans une fiche) : `touchfix` lit la trame, accuse les messages et prend l'action de chaque touche dans
   `ujc201_can.conf`, que LibreHU service ecrit d'apres la fiche choisie (lignes `frame`, `order`, `lenoff`, `sum`,

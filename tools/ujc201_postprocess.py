@@ -289,7 +289,7 @@ def main():
     log('langues :', ' '.join(sorted(codes)) or 'AUCUNE (twres/languages absent)')
     # marqueur pour touchfix : zone droite presente -> pas d'etat vehicule a la suite de la ligne CPU / Vin
     car = find(ents, b'system/etc/ujc201_carstatus')
-    if '%property.ujc201.car%' in u2:
+    if 'UJC201 car begin' in u2 or '%property.ujc201.car%' in u2:
         if not car: put(ents, b'system/etc/ujc201_carstatus', b'1\n')
     elif car:
         ents.remove(car)
