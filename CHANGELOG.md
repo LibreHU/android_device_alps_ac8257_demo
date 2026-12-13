@@ -6,6 +6,9 @@
 - **Rotation automatique de l'ecran** (`tools/rotation`, `librehu_rotation`) : une seule TWRP pour les dalles 720x1280
   (rotation 90) et 1024x600 (rotation 0, ex. unite de gserra). Rotation lue dans la MetaZone de l'unite (`0x10033`,
   comme le stock), sinon d'apres la forme de l'ecran, sinon 90. Sur dalle paysage, `touchfix` laisse `mtk-tpd` a TWRP.
+- **Calibration tactile d'usine sur dalle paysage** (`librehu_touchcal`, rotation 0 / 180) : matrice de `/jancar/config`
+  ecrite dans `gt9xx_props` comme le stock (fichier `pointercal-<grand>x<petit>.xml` sauf en 1024x600, puis
+  `pointercal.xml`) ; `/jancar` monte en lecture seule le temps de lire.
 - **Touches au volant : activer / desactiver** (Advanced > *Steering wheel keys: on / off*, `wheelkeys toggle`) :
   `touchfix` ignore les canaux 5 / 6 (volant cable) et 7 (boitier CAN) tant que `ujc201_keys.off` existe ; molette,
   facade et telecommande restent actives. **Retour a la table par defaut** (Advanced > *Steering wheel keys: reset to

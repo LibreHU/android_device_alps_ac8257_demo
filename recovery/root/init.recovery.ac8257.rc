@@ -18,6 +18,15 @@ on post-fs
     # tactile remappe + touches du bandeau + luminosite inversee + barre d'etat (tools/touchfix)
     start touchfix
 
+# Dalle paysage (rotation 0 / 180) : touchfix laisse mtk-tpd a TWRP, qui le lit tel quel. Calibration d'usine de
+# Jancar comme le stock (ivi-services) : matrice de /jancar/config ecrite dans gt9xx_props, le pilote donne alors des
+# coordonnees d'ecran. Sur dalle 720x1280 (rotation 90), touchfix fait sa propre correspondance : rien a ecrire.
+on property:persist.twrp.rotation=0
+    start librehu_touchcal
+
+on property:persist.twrp.rotation=180
+    start librehu_touchcal
+
 service librehu_rotation /system/bin/librehu_rotation -p persist.twrp.rotation
     user root
     group root
@@ -29,4 +38,12 @@ service touchfix /system/bin/touchfix
     user root
     group root input
     oneshot
+    seclabel u:r:recovery:s0
+
+service librehu_touchcal /system/bin/sh /system/bin/librehu_touchcal
+    user root
+    group root
+    oneshot
+    disabled
+    stdio_to_kmsg
     seclabel u:r:recovery:s0

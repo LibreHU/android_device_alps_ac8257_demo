@@ -163,8 +163,13 @@ par `exec_start` en `on init` et pose `persist.twrp.rotation`, que TWRP lit au d
 2. sinon forme de l'ecran (`/sys/class/graphics/fb0/modes`, sinon `FBIOGET_VSCREENINFO`) : portrait → 90, paysage → 0 ;
 3. sinon 90 (et 90 aussi si l'outil ne repond pas : `setprop` juste avant).
 TWRP met le theme 1280x720 a l'echelle de l'ecran (`gui/pages.cpp`, « Scaling theme »). Journal : `dmesg | grep librehu_rotation`.
-Sur une dalle paysage (0 / 180), `touchfix` ne remappe pas `mtk-tpd` : TWRP le lit directement (a verifier sur
-une unite 1024x600 ; sinon `getevent -lp`). Test sur PC : `tools/rotation/test_host.c`.
+Sur une dalle paysage (0 / 180), `touchfix` ne remappe pas `mtk-tpd` : TWRP le lit directement. Avant, comme le
+stock (ivi-services), `librehu_touchcal` (script, lance par les declencheurs `persist.twrp.rotation=0` / `180`) ecrit la
+calibration d'usine de Jancar dans `gt9xx_props` : le pilote donne alors des coordonnees d'ecran. `/jancar` est monte en
+lecture seule dans `/tmp/touchcal_jancar` le temps de lire ; fichiers dans l'ordre du stock : `pointercal-<grand>x<petit>.xml`
+si l'ecran n'est pas 1024x600, puis `pointercal.xml`, noeud de l'identifiant de la dalle (`/proc/gt9xx_config`). Meme
+script que la ROM. Journal : `dmesg | grep touchcal`. A verifier sur une unite 1024x600 (`getevent -lp`).
+Test sur PC : `tools/rotation/test_host.c`.
 
 ### 4. Tactile (`tools/touchfix`)
 `mtk-tpd` (Goodix, id 0911) annonce 720x1280 mais envoie des coordonnees paysage ~1024x600, X inverse
@@ -306,7 +311,8 @@ Le firmware annonce `ro.build.version.release=12` (SDK 28 = Android 9) et le fin
   (avant : 250718, #25)
 - `prebuilt/dtbo.img` : recovery_dtbo du recovery stock de la mise a jour 2026
 - `prebuilt/avb/recovery_stock_vbmeta_250718.bin` : vbmeta (footer) du recovery stock 2026 (nom historique conserve)
-- `recovery/root/` : rc, `touchfix`, `usbmode`, `powerinfo`, `mcuinfo`, `wheelkeys`, `ujc201_keys.conf`
+- `recovery/root/` : rc, `touchfix`, `librehu_rotation`, `librehu_touchcal`, `usbmode`, `powerinfo`, `mcuinfo`, `wheelkeys`,
+  `ujc201_keys.conf`
 - `tools/touchfix/` : source de `touchfix` (C autonome, sans libc) + `build.sh`
 - `tools/apply_twrp_patches.py` : patchs du source TWRP (applique par le workflow)
 - `tools/test_adaptive_raw.py` : essai sur PC du patch 6 (images brutes d'une autre taille que la partition)
