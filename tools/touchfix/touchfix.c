@@ -215,6 +215,10 @@ static void wheel_dev(void){
  w.bustype=0x19;w.vendor=0x2be1;w.product=0x0912;w.version=1;sys(SYS_write,kfd,(s64)&w,sizeof w,0);
  if(sys(SYS_ioctl,kfd,UI_DEV_CREATE,0,0)<0){sys(SYS_close,kfd,0,0,0);kfd=-1;logs("touchfix: uinput volant echec\n");}}
 static void key_release(void){if(k_held&&k_map>=0)key_emit(acts[km[k_map].act].code,0);if(k_held)k_hide=now_ms()+1500;k_held=0;k_map=-1;}
+/* touches au volant coupees (wheelkeys toggle) : canaux 5 / 6 (volant cable) et 7 (boitier CAN) ; molette (2),
+ * facade (3 / 4) et telecommande (1) restent actives. Drapeau /data/media/0/TWRP/ujc201_keys.off, ou /tmp si /data
+ * n'est pas monte. */
+static int wheel_off(int ch){return ch>=5&&(exists("/data/media/0/TWRP/ujc201_keys.off")||exists("/tmp/ujc201_keys.off"));}
 static void mcu_key(const unsigned char*d,int dl){
  if(dl<2)return;int ch=d[0];unsigned char v[5]={0,d[1],dl>2?d[2]:255,dl>3?d[3]:255,dl>4?d[4]:255};
  int rel=ch==1?v[2]==255:ch==7?v[1]==255:(ch>=5?(v[2]==255&&v[3]==255&&v[4]==255):v[1]==255);
@@ -222,6 +226,8 @@ static void mcu_key(const unsigned char*d,int dl){
  k_last=now_ms();if(k_held)return;                      /* repetition pendant l'appui */
  k_held=1;k_hide=0;k_seq++;
  {char s[48],*o=s;o=pnum(o,k_seq);for(int i=0;i<5;i++){*o++=' ';o=pnum(o,i?v[i]:ch);}*o++='\n';wrtxt("/tmp/mcu_key",s,o-s);}
+ if(wheel_off(ch)){k_map=-1;char*o=k_popup;                 /* /tmp/mcu_key ecrit quand meme (wheelkeys learn / show) */
+  o=pstr(o,"K\tSteering wheel: keys off\tAdvanced > Steering wheel keys: on / off\n");*o=0;dw("key","steering wheel off",18);return;}
  keys_load();k_map=-1;for(int i=0;i<nkm;i++)if(km[i].ch==ch&&v[km[i].idx]>=km[i].lo&&v[km[i].idx]<=km[i].hi){k_map=i;break;}
  if(k_map<0&&ch==7)k_map=hw_default(v[1]);              /* boitier CAN : table Hiworld par defaut */
  char*o=k_popup;o=pstr(o,"K\t");

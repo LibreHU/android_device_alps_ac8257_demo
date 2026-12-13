@@ -176,6 +176,31 @@ static int ujc201_popup_update(void)
 	return 2;
 }
 
+/* UJC201 : les conditions du theme sur property.ujc201.* (etats ON / OFF traduits, cles fixes de touchfix) ne sont
+ * reevaluees par TWRP qu'au changement de page (Page::NotifyVarChange("")) : on relit ces proprietes toutes les
+ * 250 ms et on previent la page si l'une change (GUIObject::UpdateConditions ne recalcule que ces conditions). */
+static int ujc201_props_update(void)
+{
+	static const char *names[] = { "property.ujc201.acc", "property.ujc201.hb", "property.ujc201.ill",
+		"property.ujc201.key", "property.ujc201.mcuver" };
+	static std::string prev[5];
+	static long long last = 0;
+	long long t = ujc201_mono_ms();
+	if (t - last < 250)
+		return 0;
+	last = t;
+	int res = 0;
+	for (int i = 0; i < 5; i++) {
+		std::string v = DataManager::GetStrValue(names[i]);
+		if (v != prev[i]) {
+			prev[i] = v;
+			PageManager::NotifyVarChange(names[i], v);
+			res = 2;
+		}
+	}
+	return res;
+}
+
 static void ujc201_rrect(int x, int y, int w, int h, int r)
 {
 	if (r * 2 > h) r = h / 2;
@@ -272,6 +297,9 @@ PAGES_UPDATE_NEW = """	int res = (mCurrentSet ? mCurrentSet->Update() : -1);
 	if (mCurrentSet && res >= 0) {
 		/* UJC201 : fenetre apparue / changee -> rendu complet ; visible -> pas de rendu partiel par-dessus */
 		int pr = ujc201_popup_update();
+		if (pr > res)
+			res = pr;
+		pr = ujc201_props_update();     /* etats traduits : conditions sur property.ujc201.* */
 		if (pr > res)
 			res = pr;
 		if (res == 1 && !ujc201_popup_txt.empty())
@@ -663,6 +691,12 @@ def main():
     l2, u2, msg = ujc201_theme.apply(open(la, encoding='utf-8').read(), open(ui, encoding='utf-8').read(), dash=True)
     open(la, 'w', encoding='utf-8').write(l2); open(ui, 'w', encoding='utf-8').write(u2)
     print('theme :', ', '.join(msg))
+    ld = j('gui/theme/common/languages')
+    codes = sorted(f[:-4] for f in os.listdir(ld) if f.endswith('.xml'))
+    for c in codes:
+        f = os.path.join(ld, c + '.xml')
+        open(f, 'w', encoding='utf-8').write(ujc201_theme.language(c, open(f, encoding='utf-8').read()))
+    print('langues :', ' '.join(c if c in ujc201_theme.TR or c == 'en' else c + '(en)' for c in codes))
     # Render d'abord (le marqueur UJC201-popup est dans le bloc insere avant Render), puis Update
     patch(j('gui/pages.cpp'), PAGES_RENDER_OLD, PAGES_RENDER_NEW, 'UJC201-popup')
     patch(j('gui/pages.cpp'), PAGES_UPDATE_OLD, PAGES_UPDATE_NEW, 'UJC201 : fenetre apparue')

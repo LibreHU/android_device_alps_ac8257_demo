@@ -279,9 +279,17 @@ def main():
                                      banner_on=b'UJC201-popup' not in rec)
     la[2] = bytearray(l2.encode()); ui[2] = bytearray(u2.encode())
     log('theme :', ', '.join(msg))
+    codes = []
+    for e in ents:     # textes traduits des entrees ajoutees (twres/languages/<code>.xml)
+        n = bytes(e[1])
+        if n.startswith(b'twres/languages/') and n.endswith(b'.xml'):
+            c = n[16:-4].decode()
+            e[2] = bytearray(ujc201_theme.language(c, bytes(e[2]).decode('utf-8')).encode('utf-8'))
+            codes.append(c)
+    log('langues :', ' '.join(sorted(codes)) or 'AUCUNE (twres/languages absent)')
     # marqueur pour touchfix : zone droite presente -> pas d'etat vehicule a la suite de la ligne CPU / Vin
     car = find(ents, b'system/etc/ujc201_carstatus')
-    if '%property.ujc201.car%' in u2:
+    if 'UJC201 car begin' in u2 or '%property.ujc201.car%' in u2:
         if not car: put(ents, b'system/etc/ujc201_carstatus', b'1\n')
     elif car:
         ents.remove(car)
