@@ -270,9 +270,14 @@ jobs:
           /mnt/lineage/prebuilts/jdk/jdk9/linux-x86/bin/java -Xmx2g -Djava.library.path=$OUT_DIR/host/linux-x86/lib64 \
             -jar $OUT_DIR/host/linux-x86/framework/signapk.jar -w $KEY.x509.pem $KEY.pk8 \
             /home/runner/unsigned.zip /home/runner/flash/LibreHU-LineageOS-16.0-ac8257_demo-$D-${GITHUB_SHA::7}.zip
-          # Certificat de la signature du zip (META-INF/CERT.RSA de signapk) = la cle choisie, sinon refus
+          # Certificat de la signature du zip = la cle choisie, sinon refus. signapk -w ne met pas de
+          # META-INF/CERT.RSA (run 49145445501) : bloc CMS a la fin du commentaire du zip, pied de 6 octets
+          # (debut de la signature, 0xffff, taille du commentaire), lu ainsi par RecoverySystem.verifyPackage.
           fpz() { openssl x509 -noout -fingerprint -sha256 | cut -d= -f2; }
-          ZC=$(unzip -p /home/runner/flash/LibreHU-LineageOS-16.0-ac8257_demo-$D-${GITHUB_SHA::7}.zip META-INF/CERT.RSA | openssl pkcs7 -inform DER -print_certs | fpz)
+          Z=/home/runner/flash/LibreHU-LineageOS-16.0-ac8257_demo-$D-${GITHUB_SHA::7}.zip
+          read -r SS FF CS <<<"$(tail -c 6 $Z | od -An -tu2 -v)"
+          [ "$FF" = 65535 ] || { echo "::error::zip has no whole-file signature footer"; exit 1; }
+          ZC=$(tail -c $SS $Z | head -c $((SS-6)) | openssl pkcs7 -inform DER -print_certs | fpz)
           [ "$ZC" = "$(fpz < $KEY.x509.pem)" ] || { echo "::error::zip not signed with $KEY ($ZC)"; exit 1; }
           echo "zip signed with $(basename $KEY) ($ZC)"
           rm -f /home/runner/unsigned.zip
