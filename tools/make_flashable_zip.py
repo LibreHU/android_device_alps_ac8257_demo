@@ -12,6 +12,8 @@ LineageOS 16.0's own zip (`mka bacon`, ota_from_target_files.py) cannot be made 
   updated in /vendor/lib[64]/soundfx and declared in vendor's audio_effects;
 - ecnr/: LibreHU's WebRTC ECNR library (prebuilt/ecnr, tools/fetch_ecnr.sh), put in place of the maker's ECNR library
   next to libecnrhelper.so in /vendor/lib[64] (left out when prebuilt/ecnr is missing);
+- recovery/twrp.img (--twrp DIR, tools/ci/fetch_twrp.py): the latest TWRP of the twrp branch, written to recovery by
+  update-binary only over an older LibreHU TWRP of the 1280x720 panel (getprop ro.librehu.twrp, persist.twrp.rotation);
 - vendor-cleanup/: README.md (why the maker's apps, MediaTek's framework overlay and the uVoice ECNR are removed) and
   restore.sh, copied with the backup that update-binary makes before removing them (tools/flashable/vendor-cleanup).
 
@@ -88,6 +90,9 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--build", default="")
     ap.add_argument("--chunk-mib", type=int, default=1024)
+    # latest TWRP of the unit (tools/ci/fetch_twrp.py: twrp.img, twrp.version, twrp.build), recovery/ in the zip, written
+    # by update-binary only over an older LibreHU TWRP of the 1280x720 panel (decision of the owner, 13/12/2026)
+    ap.add_argument("--twrp", default="")
     a = ap.parse_args()
     chunk = a.chunk_mib << 20
     boots = {"boot.img": "boot-librehu.img", "boot-bootmenu.img": "boot-librehu-bootmenu.img"}
@@ -158,13 +163,25 @@ def main():
         else:
             print("prebuilt/ecnr incomplete: zip without the WebRTC ECNR (tools/fetch_ecnr.sh)")
 
+        twrp = ""
+        if a.twrp:
+            img = os.path.join(a.twrp, "twrp.img")
+            if os.path.isfile(img):
+                z.write(img, "recovery/twrp.img")
+                boot_sums.append(f"{sha256(img)}  recovery/twrp.img")
+                twrp = open(os.path.join(a.twrp, "twrp.version")).read().strip()
+                add_bytes("info/twrp_version", twrp + "\n")
+                add_bytes("info/twrp_build", open(os.path.join(a.twrp, "twrp.build")).read().strip() + "\n")
+            else:
+                print(f"{img} missing: zip without TWRP")
         add_bytes("info/build", (a.build or "unknown") + "\n")
         add_bytes("info/system.size", f"{size}\n")
         add_bytes("info/system.chunk_mib", f"{a.chunk_mib}\n")
         add_bytes("info/system.chunks", " ".join(names) + "\n")
         add_bytes("info/system.sha256", whole.hexdigest() + "\n")
         add_bytes("info/SHA256SUMS", "\n".join(boot_sums) + "\n")
-    print(f"{a.out}: system {size} bytes in {len(names)} pieces, sha256 {whole.hexdigest()}, {os.path.getsize(a.out)} bytes")
+    print(f"{a.out}: system {size} bytes in {len(names)} pieces, sha256 {whole.hexdigest()}, TWRP {twrp or 'none'}, "
+          f"{os.path.getsize(a.out)} bytes")
 
 
 if __name__ == "__main__":

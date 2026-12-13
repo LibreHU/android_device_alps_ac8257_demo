@@ -87,6 +87,13 @@ $b[123] = $b[123] -bor 3
    `/sdcard/LibreHU/no-viper`, which stops the next zips from putting it back (the `viper4android-re` zip deletes it).
    It removes the SELinux policy of the GED commands (`/vendor/odm/etc/selinux/odm_sepolicy.cil`) an Android 10+
    LibreHU ROM may have left: not needed on Android 9, where the stock vendor policy is enough.
+   **TWRP**: the zip holds the latest LibreHU TWRP of the UJC201 (release `twrp-build-<N>` of the `twrp` branch). It
+   writes it to `recovery` only when the running TWRP is an **older** LibreHU TWRP (build number of
+   `getprop ro.librehu.twrp`, `UJC201-b<N>-...`, given since build 17) **and** the 1280 x 720 screen build
+   (`persist.twrp.rotation` = 90). Never over the 1024 x 600 variant (branch `twrp-1024x600`, rotation 0, same
+   label) or over a TWRP of unknown version. Previous recovery backed up to `/sdcard/LibreHU/backup`, image read back;
+   read back different, the backup is put back. `/sdcard/LibreHU/keep-recovery`: TWRP never touched. A failure here
+   does not stop the installation.
 6. *Reboot -> System*. The first boot takes a few minutes; the boot menu starts Android by itself after 3 seconds.
 
 ## 5. First boot

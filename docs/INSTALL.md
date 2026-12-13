@@ -89,6 +89,13 @@ $b[123] = $b[123] -bor 3
    `/sdcard/LibreHU/no-viper`, qui empeche les zips suivants de le remettre (le zip `viper4android-re` le supprime).
    Il retire la politique SELinux des commandes GED (`/vendor/odm/etc/selinux/odm_sepolicy.cil`) qu'une ROM
    Android 10+ de LibreHU aurait laissee : inutile sous Android 9, ou la politique vendor stock suffit.
+   **TWRP** : le zip contient la derniere TWRP LibreHU de l'UJC201 (release `twrp-build-<N>` de la branche `twrp`). Il
+   l'ecrit dans `recovery` seulement si la TWRP qui tourne est une TWRP LibreHU **plus ancienne** (numero de build de
+   `getprop ro.librehu.twrp`, `UJC201-b<N>-...`, donne depuis le build 17) **et** la version pour l'ecran 1280 x 720
+   (`persist.twrp.rotation` = 90). Jamais sur la variante 1024 x 600 (branche `twrp-1024x600`, rotation 0, meme
+   etiquette) ni sur une TWRP de version inconnue. Recovery d'avant sauvegardee dans `/sdcard/LibreHU/backup`, image
+   relue ; relue differente, la sauvegarde est remise. `/sdcard/LibreHU/keep-recovery` : TWRP jamais touchee. Un
+   echec ici n'arrete pas l'installation.
 6. *Reboot -> System*. Le premier demarrage prend quelques minutes ; le menu de demarrage lance Android tout seul au
    bout de 3 secondes.
 

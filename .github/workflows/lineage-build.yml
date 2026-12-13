@@ -160,6 +160,10 @@ jobs:
           # WebRTC echo cancellation / noise reduction library (release ecnr-webrtc of LibreHU-flashablesZips) for the
           # zip's ecnr/: put in place of the maker's ECNR library next to libecnrhelper.so by update-binary
           tools/fetch_ecnr.sh || echo "::warning::no WebRTC ECNR library: ROM zip without it"
+          # Latest TWRP of the twrp branch (release twrp-build-<N> titled "(twrp)", not twrp-1024x600) for the zip's
+          # recovery/: written by update-binary only over an older LibreHU TWRP of the 1280x720 panel (13/12/2026)
+          python3 tools/ci/fetch_twrp.py "$GITHUB_REPOSITORY" twrp-build- twrp_ujc201.img /home/runner/twrp --name '\(twrp\)$' \
+            || echo "::warning::TWRP not fetched: ROM zip without TWRP"
           ls -la prebuilt
 
       - name: ccache
@@ -253,7 +257,8 @@ jobs:
           D=$(date -u +%Y%m%d)
           python3 /mnt/lineage/device/alps/ac8257_demo/tools/make_flashable_zip.py $P/system.img \
             /mnt/lineage/device/alps/ac8257_demo/prebuilt /home/runner/unsigned.zip \
-            --build "lineage-16.0 $D, tree ${GITHUB_SHA::7}, kernel $(sed -n 's/^version=//p' /mnt/lineage/device/alps/ac8257_demo/prebuilt/modules/release.txt)"
+            --build "lineage-16.0 $D, tree ${GITHUB_SHA::7}, kernel $(sed -n 's/^version=//p' /mnt/lineage/device/alps/ac8257_demo/prebuilt/modules/release.txt)" \
+            $( [ -f /home/runner/twrp/twrp.img ] && echo --twrp /home/runner/twrp )
           # Signature du paquet entier (signapk -w) avec la testkey AOSP : l'appli Updater de LineageOS refuse un
           # paquet que RecoverySystem.verifyPackage ne verifie pas avec otacerts.zip de la ROM installee. Transition
           # vers les release-keys, phase 1 : les ROM test-keys (otacerts = testkey) et les ROM release-keys (otacerts =
@@ -268,6 +273,8 @@ jobs:
           (cd /home/runner/flash && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           # Keys of the build for the release notes (tools/ci/publish_release.sh), not in SHA256SUMS: not published
           cp /home/runner/rom_keys /home/runner/flash/keys.txt
+          # TWRP of the zip for the release notes, not published either
+          cat /home/runner/twrp/twrp.version > /home/runner/flash/twrp.txt 2>/dev/null || echo aucune > /home/runner/flash/twrp.txt
 
       # Images of every successful build, kept 14 days, uploaded before the release step: a failed release (HTTP 403
       # of run 44473470443) no longer loses them.

@@ -478,6 +478,69 @@ if [ -f $O ] && head -n 1 $O | grep -q '^; LibreHU: GED ioctls (/proc/ged)'; the
 	rm -f $O && ui_print "SELinux GED: policy of an Android 10+ ROM removed (not needed on Android 9)"
 fi
 
+# --- TWRP (recovery/twrp.img du zip : derniere release twrp-build-<N> de la branche twrp de ce depot,
+# tools/ci/fetch_twrp.py) ecrite dans recovery seulement si elle est plus recente que celle qui tourne (decision du
+# proprietaire, 13/12/2026). Seulement par-dessus une TWRP LibreHU de l'UJC201 dont le numero de build est connu
+# (getprop ro.librehu.twrp = UJC201-b<N>-<commit>, depuis le build 17) et faite pour la dalle 720x1280 montee en
+# paysage (persist.twrp.rotation=90, recovery/root/init.recovery.ac8257.rc) : la variante twrp-1024x600 (rotation 0,
+# meme etiquette) et une TWRP inconnue sont gardees. LibreHU/keep-recovery dans la memoire interne : jamais touchee.
+# vbmeta a sa verification desactivee (verifie plus haut) : l'image (pied AVB du recovery stock) demarre comme flashee
+# a la main. Recovery sauvegarde avant, relu apres ; relu different : la sauvegarde est remise. Un echec ici n'arrete
+# pas l'installation (la ROM est deja ecrite) ; la TWRP qui tourne est en memoire, l'ecrire ne la gene pas.
+recovery_install() {
+	unzip -o -q "$ZIPFILE" 'recovery/*' -d $TMPD 2>/dev/null
+	TI=$TMPD/recovery/twrp.img
+	[ -f $TI ] || { ui_print "TWRP: none in this zip, recovery left as it is"; return 0; }
+	ZT=$(info twrp_version); ZN=$(info twrp_build)
+	CURT=${UJC_TWRP-$(getprop ro.librehu.twrp)}
+	ROT=${UJC_TWRP_ROT-$(getprop persist.twrp.rotation)}
+	CN=$(echo "$CURT" | sed -n 's/^UJC201-b\([0-9][0-9]*\)-.*/\1/p')
+	if [ -f $SDCARD/LibreHU/keep-recovery ]; then
+		ui_print "TWRP: kept (LibreHU/keep-recovery), zip has $ZT"; return 0
+	fi
+	if [ -z "$CN" ]; then
+		ui_print "TWRP: running build unknown (${CURT:-no ro.librehu.twrp}): kept."
+		ui_print "  Newer one: twrp_ujc201.img $ZT (flash by hand)"
+		return 0
+	fi
+	if [ "$ROT" != 90 ]; then
+		ui_print "TWRP: $CURT is not the 1280x720 build (rotation ${ROT:-?}): kept"
+		return 0
+	fi
+	case "$ZN" in ''|*[!0-9]*) ui_print "TWRP: zip build number unreadable: kept"; return 0;; esac
+	if [ "$CN" -ge "$ZN" ]; then
+		ui_print "TWRP: $CURT is up to date (zip: $ZT)"; return 0
+	fi
+	E=$(grep ' recovery/twrp.img$' $TMPD/info/SHA256SUMS | cut -d' ' -f1)
+	[ -n "$E" ] && [ "$(sha256sum $TI | cut -d' ' -f1)" = "$E" ] || { ui_print "TWRP: image damaged (checksum): kept"; return 1; }
+	RP=$(part recovery)
+	ISZ=$(stat -c %s $TI)
+	PS=$(blockdev --getsize64 $RP 2>/dev/null); [ -z "$PS" ] && PS=$(stat -c %s $RP 2>/dev/null)
+	[ -n "$PS" ] && [ "$ISZ" -le "$PS" ] 2>/dev/null || { ui_print "TWRP: image ($ISZ bytes) larger than recovery (${PS:-?}): kept"; return 1; }
+	RB=""
+	if [ -n "$BK" ]; then
+		RB=$BK/recovery-$(date +%Y%m%d-%H%M%S).img
+		dd if=$RP of=$RB bs=1048576 2>/dev/null && ui_print "current recovery backed up: $RB" || RB=""
+	fi
+	[ -n "$RB" ] || { ui_print "TWRP: no backup of recovery possible: kept"; return 1; }
+	ui_print "TWRP: $CURT -> $ZT"
+	[ -z "$UJC_TEST" ] && blockdev --setrw $RP 2>/dev/null
+	dd if=$TI of=$RP bs=1048576 conv=notrunc 2>/dev/null; sync
+	if [ "$(head -c $ISZ $RP | sha256sum | cut -d' ' -f1)" = "$E" ]; then
+		ui_print "recovery: TWRP $ZT written and checked"; return 0
+	fi
+	ui_print "TWRP: recovery read back different: putting the backup back"
+	dd if=$RB of=$RP bs=1048576 conv=notrunc 2>/dev/null; sync
+	if [ "$(sha256sum $RB | cut -d' ' -f1)" = "$(head -c $(stat -c %s $RB) $RP | sha256sum | cut -d' ' -f1)" ]; then
+		ui_print "recovery: previous TWRP back in place"
+	else
+		ui_print "WARNING: recovery damaged. Before rebooting to recovery,"
+		ui_print "flash $RB (or twrp_ujc201.img) to recovery."
+	fi
+	return 1
+}
+recovery_install || ui_print "TWRP: not updated, the rest of the ROM is installed"
+
 # --- /data : jamais effacee ici
 if [ -f /data/system/packages.xml ] && ! grep -q "org.lineageos" /data/system/packages.xml 2>/dev/null; then
 	ui_print " "

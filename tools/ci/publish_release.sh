@@ -46,15 +46,19 @@ if [ "$KEYS" = release ]; then
 else
 	SIGNED="Zip signe (test-keys)"
 fi
+# TWRP of the zip (twrp.txt of the images artifact, written by the build workflow since 13/12/2026)
+TWRP=$(cat twrp.txt 2>/dev/null || echo aucune)
+TWNOTE=""
+[ "$TWRP" != aucune ] && TWNOTE=" TWRP du zip : $TWRP, ecrite dans recovery seulement par-dessus une TWRP LibreHU plus ancienne de l'ecran 1280x720 (jamais sur la variante 1024x600 ni sur une TWRP inconnue ; sauf LibreHU/keep-recovery dans la memoire interne ; ancienne recovery sauvegardee dans LibreHU/backup)."
 
 case "$VERSION" in
 16.0)
 	TITLE="LineageOS 16.0, $(date -u -d "@$DT" +%d/%m/%Y) (${SHA::7})"
-	NOTES="LineageOS 16.0 pour l'UJC201, arbre ${SHA::7}. Installation et mises a jour : docs/BUILD.md (section 8). $SIGNED : TWRP ou l'appli Mises a jour de LineageOS. Le vendor reste celui de l'unite."
+	NOTES="LineageOS 16.0 pour l'UJC201, arbre ${SHA::7}. Installation et mises a jour : docs/BUILD.md (section 8). $SIGNED : TWRP ou l'appli Mises a jour de LineageOS. Le vendor reste celui de l'unite.$TWNOTE"
 	OTA_TITLE="LineageOS 16.0 : flux de mises a jour";;
 17.1)
 	TITLE="LineageOS 17.1 EXPERIMENTALE, $(date -u -d "@$DT" +%d/%m/%Y) (${SHA::7})"
-	NOTES="LineageOS 17.1 (Android 10) EXPERIMENTALE pour l'UJC201, arbre ${SHA::7} (branche lineage-17.1). Sauvegarde TWRP (system, boot, data) avant, et effacer data (pas de mise a jour par-dessus une 16.0). Installation : docs/BUILD.md. $SIGNED : TWRP. Le vendor reste celui de l'unite."
+	NOTES="LineageOS 17.1 (Android 10) EXPERIMENTALE pour l'UJC201, arbre ${SHA::7} (branche lineage-17.1). Sauvegarde TWRP (system, boot, data) avant, et effacer data (pas de mise a jour par-dessus une 16.0). Installation : docs/BUILD.md. $SIGNED : TWRP. Le vendor reste celui de l'unite.$TWNOTE"
 	OTA_TITLE="LineageOS 17.1 (experimentale) : flux de mises a jour";;
 *) echo "::error::version $VERSION"; exit 1;;
 esac
