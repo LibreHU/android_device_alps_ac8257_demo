@@ -1,0 +1,18 @@
+# Copyright (C) 2026 LibreHU
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Rotation de la dalle (tools/rotation, meme outil que la TWRP) : ro.librehu.display_rotation d'apres la MetaZone de
+# l'unite (0x10033, comme rotationd du stock), sinon la forme de l'ecran (dalle 720x1280 montee de cote = 90, dalle
+# paysage 1024x600 / 800x480 / 1280x720 = 0), sinon 90. A « on init » : /dev/block et fb0 existent (coldboot de
+# ueventd fini), bien avant SurfaceFlinger (class core, « on boot ») et le system_server qui la lisent ;
+# persist.librehu.display_rotation (choix manuel, LibreHU-service) reste prioritaire. 90 si l'outil ne repond pas
+# (setprop refuse ensuite sans dommage si la propriete est deja posee). Journal : dmesg | grep librehu_rotation.
+on init
+    exec_start librehu_rotation
+    setprop ro.librehu.display_rotation 90
+
+service librehu_rotation /system/bin/librehu_rotation -p ro.librehu.display_rotation
+    user root
+    group root
+    oneshot
+    disabled
