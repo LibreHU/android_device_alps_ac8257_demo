@@ -38,7 +38,7 @@
 # 3. frameworks/native (lineage-patches/frameworks_native) : la dalle est en portrait (720 x 1280, fb0 « U:720x1280p »)
 #    et montee en paysage ; le stock la tourne avec persist.sf.hwrotation=90, propriete du SurfaceFlinger de MediaTek
 #    que celui d'AOSP ignore (il ne lit que primaryDisplayOrientation du configstore, a 0 dans le vendor stock).
-#    SurfaceFlinger prend persist.librehu.display_rotation (sinon ro.librehu.display_rotation, 90 dans device.mk) ;
+#    SurfaceFlinger prend persist.librehu.display_rotation (sinon ro.librehu.display_rotation, pose au demarrage par librehu_rotation) ;
 #    l'InputReader tourne le tactile interne d'autant (premier demarrage du 12/11 : image et tactile en portrait).
 #
 # 4. frameworks/base (lineage-patches/frameworks_base) : retroeclairage Jancar inverse (lcd-backlight 0 = maximum,
