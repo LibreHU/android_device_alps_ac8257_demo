@@ -28,6 +28,8 @@
   `ackcmd` / `ackraw`, `noack`, `baud`, `key`) ; vitesse du boitier donnee au MCU. Sans ces lignes : Hiworld comme avant.
 
 ### Corrige
+- Build CI (run 20) : `apply_twrp_patches.py` vidait les fichiers de langue avant de les lire (`open(f, 'w')` evalue
+  avant l'argument), echec « `</resources>` introuvable (cz.xml) » ; lecture d'abord.
 - **Touches au volant du boitier CAN toujours absentes** (beta precedente, Clio 3) : le boitier Hiworld attend que
   l'autoradio lui reponde. Sans reponse il envoie ses messages un par seconde en boucle et aucune touche (journaux CAN
   des 02 et 04/11/2026). `touchfix` fait maintenant comme l'appli d'origine du boitier (« Car Info » 1.0.3991,

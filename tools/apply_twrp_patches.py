@@ -695,7 +695,10 @@ def main():
     codes = sorted(f[:-4] for f in os.listdir(ld) if f.endswith('.xml'))
     for c in codes:
         f = os.path.join(ld, c + '.xml')
-        open(f, 'w', encoding='utf-8').write(ujc201_theme.language(c, open(f, encoding='utf-8').read()))
+        # lire avant d'ouvrir en ecriture : open(f, 'w').write(...(open(f).read())) vide le fichier avant de le lire
+        # (Python evalue open(f, 'w') avant l'argument) ; build 20 du 13/12/2026 : "</resources> introuvable (cz.xml)"
+        txt = open(f, encoding='utf-8').read()
+        open(f, 'w', encoding='utf-8').write(ujc201_theme.language(c, txt))
     print('langues :', ' '.join(c if c in ujc201_theme.TR or c == 'en' else c + '(en)' for c in codes))
     # Render d'abord (le marqueur UJC201-popup est dans le bloc insere avant Render), puis Update
     patch(j('gui/pages.cpp'), PAGES_RENDER_OLD, PAGES_RENDER_NEW, 'UJC201-popup')
