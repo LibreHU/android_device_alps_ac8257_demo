@@ -1,11 +1,14 @@
-/* librehu_rotation - AC8257 head units (Jancar UJC201 and variants): rotation of the panel, for TWRP and LineageOS.
+/* librehu_rotation - Autochips head units (AC8257: Jancar UJC201 and variants; AC8227L: Jancar JCAC10003 and
+ * variants): rotation of the panel, for TWRP and LineageOS.
  *
- * Usage: librehu_rotation [-p property]
+ * Usage: librehu_rotation [-p property] [-d default]
  *   prints "<angle> <source> <width>x<height>" (source: metazone, shape or default);
- *   -p: also sets the property to the angle (TWRP: persist.twrp.rotation, LineageOS: ro.librehu.display_rotation).
+ *   -p: also sets the property to the angle (TWRP: persist.twrp.rotation, LineageOS: ro.librehu.display_rotation);
+ *   -d: angle when neither the MetaZone nor the framebuffer answers (0, 90, 180 or 270; 90 if not given, AC8227L: 0).
  * Read only: opens the metazone partition and the framebuffer for reading, writes nothing to them.
  * Log: one line in the kernel log (dmesg | grep librehu_rotation).
- * How the angle is chosen: librehu_rotation.h. Static, no libc (aarch64 syscalls), like touchfix: build.sh.
+ * How the angle is chosen: librehu_rotation.h. Static, no libc (aarch64 or 32-bit ARM syscalls), like touchfix:
+ * build.sh (aarch64) or build.sh arm (AC8227L).
  */
 #define LR_NOLIBC
 #include "librehu_rotation.h"
@@ -13,12 +16,23 @@
 typedef unsigned short u16;
 
 static long sys5(long n, long a, long b, long c, long d) { return lr_sys(n, a, b, c, d); }
+#if defined(__aarch64__)
 #define SYS_openat 56
 #define SYS_close 57
 #define SYS_read 63
 #define SYS_write 64
 #define SYS_socket 198
 #define SYS_connect 203
+#define SYS_exit 93
+#else
+#define SYS_openat 322
+#define SYS_close 6
+#define SYS_read 3
+#define SYS_write 4
+#define SYS_socket 281
+#define SYS_connect 283
+#define SYS_exit 1
+#endif
 
 static int slen(const char *s) { int n = 0; while (s[n]) n++; return n; }
 static char *pstr(char *o, const char *s) { while (*s) *o++ = *s++; return o; }
@@ -78,14 +92,23 @@ void start_c(long *sp)
 	int argc = (int)sp[0];
 	char **argv = (char **)(sp + 1);
 	const char *prop = 0;
-	int src, w, h, a, set = 1;
+	int src, w, h, a, set = 1, def = 90;
 	char line[160], *o, val[8], *vo;
 
-	for (int i = 1; i < argc; i++)
+	for (int i = 1; i < argc; i++) {
 		if (streq(argv[i], "-p") && i + 1 < argc)
 			prop = argv[++i];
+		else if (streq(argv[i], "-d") && i + 1 < argc) {
+			const char *d = argv[++i];
+			int v = 0;
+			while (*d >= '0' && *d <= '9' && v < 1000)
+				v = v * 10 + (*d++ - '0');
+			if (!*d && lr_valid_angle(v))
+				def = v;
+		}
+	}
 
-	a = lr_detect(&src, &w, &h);
+	a = lr_detect_def(def, &src, &w, &h);
 	vo = pnum(val, a);
 	if (prop)
 		set = setprop(prop, val, (int)(vo - val));
@@ -117,7 +140,11 @@ void start_c(long *sp)
 	if (k >= 0)
 		sys5(SYS_close, k, 0, 0, 0);
 
-	sys5(93 /* exit */, (prop && set != 0) ? 1 : 0, 0, 0, 0);
+	sys5(SYS_exit, (prop && set != 0) ? 1 : 0, 0, 0, 0);
 }
 
+#if defined(__aarch64__)
 __attribute__((naked)) void _start(void) { asm volatile("mov x0, sp\n bl start_c\n mov x8,#93\n svc 0"); }
+#else
+__attribute__((naked)) void _start(void) { asm volatile("mov r0, sp\n bl start_c\n mov r7, #1\n svc 0"); }
+#endif

@@ -1,8 +1,9 @@
-/* librehu_rotation.h - rotation of the panel of an Autochips AC8257 head unit (Jancar UJC201 and its variants).
+/* librehu_rotation.h - rotation of the panel of an Autochips head unit: AC8257 (Jancar UJC201 and its variants) and
+ * AC8227L (Jancar JCAC10003 and its variants; same MetaZone format, checked on a JCAC10003 V1.1.21R7 dump).
  *
  * Shared by tools/rotation/librehu_rotation.c (TWRP and LineageOS, sets the rotation property at boot),
  * tools/touchfix (TWRP touch remap) and the boot menu. No libc: the includer gives the I/O
- * (lr_open, lr_pread, lr_close, lr_ioctl) or defines LR_NOLIBC to get raw aarch64 syscalls.
+ * (lr_open, lr_pread, lr_close, lr_ioctl) or defines LR_NOLIBC to get raw syscalls (aarch64 or 32-bit ARM EABI).
  *
  * Order (the first answer wins):
  *  1. MetaZone dword 0x10033, the rotation the Jancar factory settings store for the unit, in degrees. The stock
@@ -11,7 +12,8 @@
  *     (version 0x00020000, signature 0xabcdef01), dword i = 10 bytes at header + dwValueOffset + 10 * i,
  *     byte 1 bit 0 = has data, bytes 2..5 = value (kernel drivers/misc/autochips/metazone/metazone_drv.c).
  *  2. Shape of the panel: portrait framebuffer (720 x 1280 mounted sideways) = 90, landscape (1024 x 600) = 0.
- *  3. 90, the rotation of the first LibreHU units.
+ *  3. The default of the includer: lr_detect() = 90, the rotation of the first LibreHU units (AC8257, 720 x 1280);
+ *     lr_detect_def() takes another one (AC8227L: 0, its panels are 1024 x 600 landscape).
  */
 #ifndef LIBREHU_ROTATION_H
 #define LIBREHU_ROTATION_H
@@ -19,6 +21,7 @@
 typedef unsigned int lr_u32;
 
 #ifdef LR_NOLIBC
+#if defined(__aarch64__)
 static long lr_sys(long n, long a, long b, long c, long d)
 {
 	register long x8 asm("x8") = n, x0 asm("x0") = a, x1 asm("x1") = b, x2 asm("x2") = c, x3 asm("x3") = d;
@@ -29,6 +32,27 @@ static int lr_open(const char *p) { return (int)lr_sys(56 /* openat */, -100 /* 
 static long lr_pread(int fd, void *b, long n, long off) { return lr_sys(67 /* pread64 */, fd, (long)b, n, off); }
 static void lr_close(int fd) { lr_sys(57 /* close */, fd, 0, 0, 0); }
 static long lr_ioctl(int fd, unsigned long req, void *arg) { return lr_sys(29 /* ioctl */, fd, (long)req, (long)arg, 0); }
+#elif defined(__arm__)
+/* 32-bit ARM EABI (AC8227L): number in r7, build in ARM state (-marm: r7 is the frame pointer in Thumb state) */
+static long lr_sys(long n, long a, long b, long c, long d)
+{
+	register long r7 asm("r7") = n, r0 asm("r0") = a, r1 asm("r1") = b, r2 asm("r2") = c, r3 asm("r3") = d;
+	asm volatile("svc 0" : "+r"(r0) : "r"(r7), "r"(r1), "r"(r2), "r"(r3) : "memory");
+	return r0;
+}
+static int lr_open(const char *p) { return (int)lr_sys(322 /* openat */, -100 /* AT_FDCWD */, (long)p, 0 /* O_RDONLY */, 0); }
+/* pread64 takes its 64-bit offset in an aligned register pair (r4 / r5): lseek + read instead (offsets < 2 GiB) */
+static long lr_pread(int fd, void *b, long n, long off)
+{
+	if (lr_sys(19 /* lseek */, fd, off, 0 /* SEEK_SET */, 0) != off)
+		return -1;
+	return lr_sys(3 /* read */, fd, (long)b, n, 0);
+}
+static void lr_close(int fd) { lr_sys(6 /* close */, fd, 0, 0, 0); }
+static long lr_ioctl(int fd, unsigned long req, void *arg) { return lr_sys(54 /* ioctl */, fd, (long)req, (long)arg, 0); }
+#else
+#error "LR_NOLIBC: aarch64 or 32-bit ARM only"
+#endif
 #endif
 
 #define LR_SRC_METAZONE 1
@@ -45,6 +69,8 @@ static const char *const lr_mz_paths[] = {
 	"/dev/block/platform/bootdevice/by-name/metazone",
 	"/dev/block/by-name/metazone",
 	"/dev/block/platform/bootdevice/by-name/METAZONE",
+	"/dev/block/platform/soc/11230000.mmc/by-name/METAZONE", /* AC8227L (partition name in capitals) */
+	"/dev/block/by-name/METAZONE",
 	0,
 };
 
@@ -159,8 +185,9 @@ static int lr_screen(int *w, int *h)
 	return -1;
 }
 
-/* Rotation to use (0 / 90 / 180 / 270); *src = LR_SRC_*, *w / *h = framebuffer size (0 if unknown). */
-static int lr_detect(int *src, int *w, int *h)
+/* Rotation to use (0 / 90 / 180 / 270); *src = LR_SRC_*, *w / *h = framebuffer size (0 if unknown); def when neither
+ * the MetaZone nor the framebuffer answers. */
+static __attribute__((unused)) int lr_detect_def(int def, int *src, int *w, int *h)
 {
 	int a = lr_metazone();
 
@@ -175,7 +202,12 @@ static int lr_detect(int *src, int *w, int *h)
 		return *h > *w ? 90 : 0;
 	}
 	*src = LR_SRC_DEFAULT;
-	return 90;
+	return def;
+}
+
+static __attribute__((unused)) int lr_detect(int *src, int *w, int *h)
+{
+	return lr_detect_def(90, src, w, h);
 }
 
 #endif

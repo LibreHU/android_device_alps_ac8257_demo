@@ -7,9 +7,10 @@
 # AC8227L), comme ivi-services sous le stock. Le pilote GT9xx Jancar applique la matrice "A B C D E F Div" de
 # gt9xx_props ; elle vient de /jancar/config, noeud de l'identifiant de la dalle (19 premiers caracteres de
 # /proc/gt9xx_config). Sans elle (identite), le tactile tombe hors de l'ecran ou est inverse.
-# Fichiers dans l'ordre d'ivi-services (TouchEventUtil.<init> / initTouchParameter) : pointercal-<grand>x<petit>.xml
-# si l'ecran n'est pas 1024x600, puis pointercal.xml ; le premier qui a la dalle gagne. Taille de l'ecran :
-# fb0/modes (« U:720x1280p-0 ») ; illisible : pointercal-1280x720.xml puis pointercal.xml (dalle 720x1280).
+# Fichiers dans l'ordre d'ivi-services (TouchEventUtil.<init> / initTouchParameter, meme code sur AC8257 et AC8227L) :
+# pointercal-<grand>x<petit>.xml si l'ecran n'est pas 1024x600, puis pointercal.xml ; le premier qui a la dalle gagne.
+# Taille de l'ecran : fb0/modes (« U:720x1280p-0 »), sinon librehu_rotation (FBIOGET_VSCREENINFO), sinon
+# TOUCHCAL_SCREEN (setenv du service ; AC8227L : 1024x600), sinon 720x1280 (UJC201).
 # ROM : lance en root au demarrage, apres le montage de /jancar ; une calibration faite dans LibreHU-service la
 # remplace ensuite. TWRP : /jancar n'est pas monte, la partition est montee en lecture seule dans /tmp le temps de lire.
 for P in "$TOUCHCAL_PROPS" /sys/devices/platform/touch/gt9xx_props /sys/devices/soc/soc:touch@/gt9xx_props; do
@@ -34,18 +35,17 @@ ID=$(head -c 19 "$CFG" 2>/dev/null)
 MODE=$(head -n 1 "${TOUCHCAL_MODES:-/sys/class/graphics/fb0/modes}" 2>/dev/null)
 WH=${MODE#*:}
 WH=${WH%%p*}
+case "$WH" in [1-9]*x[1-9]*) ;; *) WH=$(librehu_rotation 2>/dev/null); WH=${WH##* } ;; esac
+case "$WH" in [1-9]*x[1-9]*) ;; *) WH=${TOUCHCAL_SCREEN:-720x1280} ;; esac
 SW=${WH%%x*}
 SH=${WH#*x}
-case "$SW:$SH" in
-    *[!0-9:]*|:*|*:) FILES="$DIR/pointercal-1280x720.xml $DIR/pointercal.xml" ;;
-    *)
-        [ "$SW" -lt "$SH" ] && { T=$SW; SW=$SH; SH=$T; }
-        if [ "$SW" = 1024 ] && [ "$SH" = 600 ]; then
-            FILES="$DIR/pointercal.xml"
-        else
-            FILES="$DIR/pointercal-${SW}x$SH.xml $DIR/pointercal.xml"
-        fi ;;
-esac
+case "$SW:$SH" in *[!0-9:]*|:*|*:) SW=720; SH=1280 ;; esac
+[ "$SW" -lt "$SH" ] && { T=$SW; SW=$SH; SH=$T; }
+if [ "$SW" = 1024 ] && [ "$SH" = 600 ]; then
+    FILES="$DIR/pointercal.xml"
+else
+    FILES="$DIR/pointercal-${SW}x$SH.xml $DIR/pointercal.xml"
+fi
 for F in $FILES; do
     [ -r "$F" ] || continue
     NODE=$(sed -n "/<node touch=\"$ID\">/,/<\/node>/p" "$F")
