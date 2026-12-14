@@ -167,7 +167,7 @@ jobs:
           ls -la prebuilt
 
       - name: ccache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: /home/runner/.ccache
           key: lineage-ccache-${{ github.sha }}
@@ -289,7 +289,7 @@ jobs:
 
       # Images of every successful build, kept 14 days, uploaded before the release step: a failed release (HTTP 403
       # of run 44473470443) no longer loses them.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         id: images
         if: steps.build.outcome == 'success'
         with:
@@ -314,12 +314,12 @@ jobs:
 
       - name: Save ccache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: /home/runner/.ccache
           key: lineage-ccache-${{ github.sha }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: lineage-build-log
@@ -343,10 +343,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: tools/ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: lineage-images
           path: /home/runner/flash
