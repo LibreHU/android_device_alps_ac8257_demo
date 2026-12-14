@@ -28,6 +28,11 @@
   `ackcmd` / `ackraw`, `noack`, `baud`, `key`) ; vitesse du boitier donnee au MCU. Sans ces lignes : Hiworld comme avant.
 
 ### Corrige
+- Build CI (run 21, 13/12/2026) : l'etape *Build recovery* lancait `make clean` apres `lunch` et echouait sur
+  « `Failed to remove file "out/.module_paths"` : `unlinkat` … directory not empty ». L'arbre du runner est neuf a
+  chaque build : plus de `make clean`, `rm -rf out` avant `source build/envsetup.sh` (`f36bb58`). Premiere build
+  avec tout ce qui precede (rotation automatique, calibration d'usine, menu traduit) : **build 22**, preversion
+  `twrp-build-22` (`UJC201-b22-f36bb58`).
 - Build CI (run 20) : `apply_twrp_patches.py` vidait les fichiers de langue avant de les lire (`open(f, 'w')` evalue
   avant l'argument), echec « `</resources>` introuvable (cz.xml) » ; lecture d'abord.
 - **Touches au volant du boitier CAN toujours absentes** (beta precedente, Clio 3) : le boitier Hiworld attend que
