@@ -46,6 +46,57 @@ synchronisation (le build ne lit pas Git) et le swap fait 8 Go. Dans l'onglet **
   (noyau LibreHU avec `androidboot.selinux=permissive`), `SHA256SUMS` ;
 - `lineage-build-log` : le journal complet du build.
 
+## 0 bis. Signature des builds de la CI (release-keys)
+
+Depuis le 01/12/2026, la CI signe la ROM avec les clés de LibreHU (release-keys), plus avec les test-keys publiques
+d'AOSP.
+
+- **Clés** : secret `LIBREHU_ROM_KEYS_B64` du dépôt (archive des clés privées, jamais publiée).
+  `tools/ci/use_release_keys.sh` les place dans `vendor/lineage-priv/keys` avant le build. Sans ce secret, ou avec
+  l'option `test_keys` d'un lancement à la main : test-keys d'AOSP, avec un avertissement dans le job.
+- **Lancement à la main** (onglet Actions, *Run workflow*) : `publish` (coché par défaut : release GitHub et flux de
+  l'appli Mises à jour ; décoché : images gardées 14 jours en artefact) et `test_keys` (décoché par défaut).
+- **Applis du système** : signées avec les clés de LibreHU (`platform`, `shared`, `media`, `releasekey`…). La CI
+  vérifie que `framework-res.apk` porte le certificat `platform` de LibreHU.
+- **`otacerts.zip`** (certificats que l'appli Mises à jour accepte, `RecoverySystem.verifyPackage`) : la seule
+  `releasekey` de LibreHU depuis le 13/12/2026. `use_release_keys.sh` arrête le build (code 3) si la règle de
+  `build/make/core/Makefile` liste encore la testkey d'AOSP, et la CI vérifie le `otacerts.zip` construit.
+- **Zip** : signé en entier (`signapk -w`) avec la `releasekey` de LibreHU. Une signature de zip entier n'est pas une
+  signature de JAR : il n'y a pas de `META-INF/CERT.RSA`. La signature CMS est à la fin du commentaire du zip, suivie
+  d'un pied de 6 octets (début de la signature, `0xffff`, taille du commentaire), là où `RecoverySystem.verifyPackage`
+  la lit. La CI lit le certificat à cet endroit et refuse un zip qui n'est pas signé par la clé choisie.
+  `META-INF/com/android/otacert` est une copie du certificat, ajoutée par `signapk`.
+
+Transition, sans effacer /data :
+
+| Builds | `otacerts.zip` de la ROM | Zip signé avec |
+|---|---|---|
+| avant le 01/12/2026 | testkey d'AOSP | testkey d'AOSP |
+| 01/12 et 03/12/2026 (phase 1) | releasekey de LibreHU + testkey d'AOSP | testkey d'AOSP |
+| depuis le 13/12/2026 (phases 2 et 3) | releasekey de LibreHU seule | releasekey de LibreHU |
+
+Depuis une ROM du 01/12 ou du 03/12/2026, l'appli Mises à jour installe les nouveaux zips. Depuis une ROM plus
+ancienne, elle les refuse (signature inconnue) : installer le zip une fois avec TWRP ou LibreHU Apps, sans effacer
+data ([INSTALL.md](INSTALL.md)). Ensuite, les mises à jour reprennent par l'appli.
+
+Vérifier un zip téléchargé (Linux, WSL ou macOS ; `od` lit l'ordre des octets de la machine, petit-boutiste sur x86
+et ARM) :
+
+```bash
+Z=LibreHU-LineageOS-<version>-ac8257_demo-<date>-<arbre>.zip
+read -r SS FF CS <<<"$(tail -c 6 "$Z" | od -An -tu2 -v)"
+tail -c "$SS" "$Z" | head -c $((SS-6)) | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -subject -fingerprint -sha256
+```
+
+`FF` doit valoir 65535 (sinon le zip n'a pas de signature de zip entier). Attendu : `CN = LibreHU ROM releasekey`,
+empreinte SHA-256 `00:E0:EE:94:59:2E:E9:1E:F7:40:04:EF:5B:5D:AE:48:C2:E7:EF:C1:EC:30:37:22:7F:7C:48:F9:1D:01:82:1C`
+(vérifié sur la release `lineage-17.1-20261213-2120-bc407e5`). Testkey d'AOSP (zips d'avant le 13/12/2026) :
+`A4:0D:A8:0A:59:D1:70:CA:A9:50:CF:15:C1:8C:45:4D:47:A3:9B:26:98:9D:8B:64:0E:CD:74:5B:A7:1B:F5:DC`.
+
+Actions GitHub : depuis le 14/12/2026, versions qui tournent sous Node 24 (`actions/checkout@v5`,
+`actions/cache/restore@v5` et `save@v5`, `actions/upload-artifact@v6`, `actions/download-artifact@v7`). Les `@v4`
+tournaient sous Node 20, que GitHub a retiré : il les forçait sous Node 24, avec un avertissement à chaque build.
+
 ## 1. Conteneur LXC (shell root de l'hôte Proxmox)
 
 **Modèle Ubuntu 20.04.** Proxmox 8 le liste encore, Proxmox 9 ne liste plus que 24.04 et 26.04
