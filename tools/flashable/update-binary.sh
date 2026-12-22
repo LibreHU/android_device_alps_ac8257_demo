@@ -116,6 +116,10 @@ PSZ=$(blockdev --getsize64 $SYS 2>/dev/null); [ -z "$PSZ" ] && PSZ=$(stat -c %s 
 # awk : au-dela de 2 Gio, l'arithmetique 32 bits signes du mksh de TWRP deborde ([ -le ] compris)
 [ -n "$PSZ" ] && awk -v s="$SIZE" -v p="$PSZ" 'BEGIN { exit !(s + 0 > 0 && s + 0 <= p + 0) }' \
 	|| abort "system ($SIZE bytes) larger than the partition ($PSZ)"
+# image du zip d'abord : un zip abime (copie ou cle USB) s'arrete ici, avec la ROM installee encore entiere
+ui_print "system: check of the zip (whole image, about one minute)"
+[ "$(for c in $(cat $TMPD/info/system.chunks); do unzip -p "$ZIPFILE" $c 2>/dev/null; done | head -c $SIZE | sha256sum | cut -d' ' -f1)" = "$(cat $TMPD/info/system.sha256)" ] \
+	|| abort "system damaged in the zip: the installed system was not changed, copy the zip again"
 umount /system_root 2>/dev/null; umount /system 2>/dev/null
 blockdev --setrw $SYS 2>/dev/null
 N=0
@@ -152,6 +156,18 @@ blockdev --setrw $BOOT 2>/dev/null
 dd if=$TMPD/$IMG of=$BOOT bs=1048576 2>/dev/null || abort "cannot write boot"
 sync
 [ "$(head -c $ISZ $BOOT | sha256sum | cut -d' ' -f1)" = "$E" ] || abort "boot read back different: restore $B"
+# Partition boot agrandie a 32 Mio (LineageOS 17.1 installee avant) : le LK lit le pied AVB dans les 64 derniers octets
+# de la partition. Cette image fait 10 Mio : son pied y est copie, sinon celui de l'image precedente resterait.
+BPSZ=$(blockdev --getsize64 $BOOT 2>/dev/null); [ -z "$BPSZ" ] && BPSZ=$(stat -c %s $BOOT)
+dd if=$TMPD/$IMG of=$TMPD/avb_footer bs=64 skip=$((ISZ / 64 - 1)) count=1 2>/dev/null
+if [ "$BPSZ" -gt "$ISZ" ] && [ "$(dd if=$TMPD/avb_footer bs=4 count=1 2>/dev/null)" = AVBf ]; then
+	dd if=$TMPD/avb_footer of=$BOOT bs=64 seek=$((BPSZ / 64 - 1)) conv=notrunc 2>/dev/null \
+		|| { [ -b $BOOT ] && dd if=$TMPD/avb_footer of=$BOOT bs=64 seek=$((BPSZ / 64 - 1)) 2>/dev/null; }
+	sync
+	[ "$(dd if=$BOOT bs=64 skip=$((BPSZ / 64 - 1)) count=1 2>/dev/null | sha256sum)" = "$(sha256sum < $TMPD/avb_footer)" ] \
+		|| abort "boot: AVB footer not written, do not reboot: restore $B"
+	ui_print "boot: AVB footer copied to the end of the partition ($BPSZ bytes)"
+fi
 ui_print "boot: $IMG written and checked"
 
 # --- modules du meme noyau dans /vendor/lib/modules
