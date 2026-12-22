@@ -1,0 +1,11 @@
+--- a/media/audioserver/audioserver.rc
++++ b/media/audioserver/audioserver.rc
+@@ -5,6 +5,8 @@
+     group audio camera drmrpc inet media mediadrm net_bt net_bt_admin net_bw_acct
+     ioprio rt 4
+     writepid /dev/cpuset/foreground/tasks /dev/stune/foreground/tasks
++    # LibreHU: name of the audio HAL in the Jancar vendor, as in the stock audioserver.rc (librehuAudioHal40)
++    onrestart restart vendor.audio-hal-4-0
+     onrestart restart vendor.audio-hal-2-0
+     # Keep the original service name for backward compatibility when upgrading
+     # O-MR1 devices with framework-only.

@@ -216,8 +216,9 @@ device/alps/ac8257_demo/tools/patch_lineage_sources.sh
     appels Bluetooth envoyé au HAL (`Set_BT_Phone_Volume` = volume d'appel × 10000, sinon 80 / 10000) ; volume de la
     radio FM en mode direct (gain en dB envoyé par `setAudioPortConfig` au haut-parleur du patch FM, au changement du
     volume média et à la création du patch, sinon muet ; le HAL ignore `SetFmVolume`) ;
-    images signalées au pilote GPU GED de MediaTek par `libged_kpi.so` (GED KPI). Détails :
-    `tools/patch_lineage_sources.sh`.
+    images signalées au pilote GPU GED de MediaTek par `libged_kpi.so` (GED KPI) ; HAL audio du
+    vendor redémarré avec `audioserver` ; en plus du stock, `clock_nanosleep` permis aux codecs (filtre seccomp).
+    Détails : `tools/patch_lineage_sources.sh`.
   - `system/vold` (`tools/lineage-patches`) : clés USB d'un Mac. Partitions MBR 0xaf et GPT Apple HFS+ / APFS
     acceptées comme volumes publics, APFS reconnu à sa signature (blkid ne le connaît pas), HFS / HFS+ montés au nom
     de `media_rw` comme le FAT, APFS en lecture seule ; monté seulement si le noyau a le système de fichiers.

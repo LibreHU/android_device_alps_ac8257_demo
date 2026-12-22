@@ -214,7 +214,9 @@ device/alps/ac8257_demo/tools/patch_lineage_sources.sh
     sent to the HAL (`Set_BT_Phone_Volume` = call volume × 10000, otherwise 80 / 10000); FM radio volume in direct mode
     (gain in dB sent with `setAudioPortConfig` to the speaker of the FM patch, at each media volume change and when the
     patch is created, otherwise silent; the HAL ignores `SetFmVolume`); frames given to
-    the MediaTek GED GPU driver through `libged_kpi.so` (GED KPI). Details: `tools/patch_lineage_sources.sh`.
+    the MediaTek GED GPU driver through `libged_kpi.so` (GED KPI); vendor audio HAL
+    restarted with `audioserver`; not in the stock ROM: `clock_nanosleep` allowed for the codecs (seccomp filter).
+    Details: `tools/patch_lineage_sources.sh`.
   - `system/vold` (`tools/lineage-patches`): USB drives from a Mac. MBR type 0xaf and Apple HFS+ / APFS GPT partitions
     become public volumes, APFS is recognised by its signature (blkid does not know it), HFS / HFS+ are mounted for
     `media_rw` like FAT, APFS read-only; mounted only when the kernel has the filesystem. NTFS (ntfs-3g) and exFAT
