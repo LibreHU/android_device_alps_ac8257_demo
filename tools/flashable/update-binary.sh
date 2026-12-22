@@ -205,6 +205,10 @@ PSZ=$(blockdev --getsize64 $SYS 2>/dev/null); [ -z "$PSZ" ] && PSZ=$(stat -c %s 
 # awk: sizes over 2 GiB overflow the 32-bit arithmetic of TWRP's mksh, [ -le ] included
 [ -n "$PSZ" ] && awk -v s="$SIZE" -v p="$PSZ" 'BEGIN { exit !(s + 0 > 0 && s + 0 <= p + 0) }' \
 	|| abort "system ($SIZE bytes) larger than the partition ($PSZ)"
+# image du zip d'abord : un zip abime (copie ou cle USB) s'arrete ici, avec la ROM installee encore entiere
+ui_print "system: check of the zip (whole image, about one minute)"
+[ "$(for c in $(cat $TMPD/info/system.chunks); do unzip -p "$ZIPFILE" $c 2>/dev/null; done | head -c $SIZE | sha256sum | cut -d' ' -f1)" = "$(cat $TMPD/info/system.sha256)" ] \
+	|| abort "system damaged in the zip: the installed system was not changed, copy the zip again"
 umount /system_root 2>/dev/null; umount /system 2>/dev/null
 blockdev --setrw $SYS 2>/dev/null
 N=0
