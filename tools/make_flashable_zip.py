@@ -10,6 +10,8 @@ LineageOS's own zip (16.0 and 17.1) (`mka bacon`, ota_from_target_files.py) cann
 - modules/: the connectivity modules of that kernel (prebuilt/modules), for /vendor/lib/modules;
 - viper/: the ViPERFX_RE driver of the ROM's ViPER4Android app (prebuilt/viper, tools/fetch_viper.sh), installed or
   updated in /vendor/lib[64]/soundfx and declared in vendor's audio_effects;
+- gpu/librehu_gpu_ddk111_twrp.zip: LibreHU's Vulkan package (prebuilt/gpu, tools/fetch_vulkan.sh), installed by the
+  zip at the end; mandatory, the ROM's kernel has the PowerVR DDK 1.11 driver;
 - ecnr/: LibreHU's WebRTC ECNR library (prebuilt/ecnr, tools/fetch_ecnr.sh), put in place of the maker's ECNR library
   next to libecnrhelper.so in /vendor/lib[64] (left out when prebuilt/ecnr is missing);
 - vendor-cleanup/: README.md (why the maker's apps, MediaTek's framework overlay and the uVoice ECNR are removed) and
@@ -26,6 +28,7 @@ import argparse
 import hashlib
 import os
 import struct
+import sys
 import zipfile
 
 SPARSE_MAGIC = 0xED26FF3A
@@ -184,6 +187,17 @@ def main():
         if os.path.isfile(b32):
             z.write(b32, "boot32/librehu_boot32_twrp.zip")
             boot_sums.append(f"{sha256(b32)}  boot32/librehu_boot32_twrp.zip")
+
+        # paquet Vulkan (espace utilisateur PowerVR DDK 1.11, release latest-rc-4.19.325 du noyau, tools/fetch_vulkan.sh) :
+        # son installateur est lance par update-binary a la fin ; OBLIGATOIRE depuis le 29/11/2026 (le noyau de la ROM a
+        # le pilote DDK 1.11 : ecran noir sans lui)
+        gpu = os.path.join(a.prebuilt, "gpu", "librehu_gpu_ddk111_twrp.zip")
+        if os.path.isfile(gpu):
+            z.write(gpu, "gpu/librehu_gpu_ddk111_twrp.zip")
+            boot_sums.append(f"{sha256(gpu)}  gpu/librehu_gpu_ddk111_twrp.zip")
+        else:
+            sys.exit("prebuilt/gpu missing: the ROM's kernel (PowerVR DDK 1.11) needs the Vulkan package "
+                     "(tools/fetch_vulkan.sh)")
 
         add_bytes("info/build", (a.build or "unknown") + "\n")
         add_bytes("info/rom", a.rom + "\n")
