@@ -154,6 +154,7 @@ L'unite sous TWRP (adb root) ou sous la ROM stock avec root, branchee en USB :
 device/alps/ac8257_demo/tools/get_vendor_img.sh      # -> vendor/jancar/ac8257_demo/vendor.img (2 Go, reste local)
 device/alps/ac8257_demo/tools/vendor_add_viper.sh    # pilote ViPERFX_RE dans cette image (sudo apt install e2fsprogs)
 device/alps/ac8257_demo/tools/fetch_kernel.sh        # noyau LibreHU 4.19 a10-lto32 : images de boot 32 Mio + zip boot32 (prebuilt/)
+device/alps/ac8257_demo/tools/fetch_vulkan.sh        # paquet Vulkan (prebuilt/gpu) : obligatoire, ecran noir sans lui avec ce noyau
 device/alps/ac8257_demo/tools/fetch_viper.sh         # pilote ViPERFX_RE du zip TWRP (prebuilt/viper)
 device/alps/ac8257_demo/tools/vendor_add_conn_modules.sh  # ces modules dans l'image vendor (Wi-Fi, BT, GPS, FM)
 cd device/alps/ac8257_demo
