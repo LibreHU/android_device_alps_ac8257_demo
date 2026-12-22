@@ -40,6 +40,8 @@ for line in "${APPS[@]}"; do
     mv "$out.part" "$out"
 done
 sha256sum ./*.apk
+# signes avec une cle officielle de LibreHU (check_certs.py), sinon le build s'arrete
+python3 -I check_certs.py ./*.apk
 python3 -I check_privapp.py .
 # Bibliotheques natives : installation brute des APK aux bibliotheques compressees, 32 bits (voir native_libs.py)
 python3 -I native_libs.py .
@@ -65,6 +67,7 @@ HELPER_URL=https://github.com/LibreHU/LibreHU-helper-app/releases/download/lates
 echo "userapps/LibreHUHelper.apk <- $HELPER_URL"
 curl -fL --retry 3 -o userapps/LibreHUHelper.apk.part "$HELPER_URL"
 unzip -tq userapps/LibreHUHelper.apk.part >/dev/null
+python3 -I check_certs.py userapps/LibreHUHelper.apk.part
 mv userapps/LibreHUHelper.apk.part userapps/LibreHUHelper.apk
 AURORA_URL=https://f-droid.org/repo/com.aurora.store_76.apk
 AURORA_SHA256=fd9c75d90d0f4a7c132b9b4a5a2cf1992a45e03b8d8ff988b7dcfbc0db2c4d11
