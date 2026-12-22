@@ -120,7 +120,7 @@ uncrypt's block map); fixed afterwards. By hand: the new zip from TWRP, **withou
 | No sound at all (amplifier muted) | fixed in the build after 14/11; before that: `adb root`, `adb shell chmod 0666 /dev/gpios_ioctl`, then in LibreHU-service, Audio tab, turn mute on then off (until the next reboot) |
 | Wi-Fi network not found | set the time zone (or the language with its region) in Settings, reboot; or `adb root`, `adb shell setprop persist.librehu.wificountry FR`, reboot |
 
-Reports: LibreHU Helper (installed with the ROM). It contains the unit's serial number: share it privately.
+Reports: LibreHU Helper (installed with the ROM). Serial numbers, IMEI, MAC addresses and GPS positions are masked in it; traces of use (apps, network) remain: share it privately.
 
 ## 8. Back to stock
 

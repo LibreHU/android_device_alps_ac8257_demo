@@ -124,7 +124,7 @@ Data.
 | Pas de son du tout (ampli muet) | corrige dans le build qui suit le 14/11 ; avant : `adb root`, `adb shell chmod 0666 /dev/gpios_ioctl`, puis dans LibreHU-service, onglet Audio, activer puis couper la sourdine (jusqu'au redemarrage) |
 | Reseau Wi-Fi introuvable | regler le fuseau horaire (ou la langue avec sa region) dans les Parametres, redemarrer ; ou `adb root`, `adb shell setprop persist.librehu.wificountry FR`, redemarrer |
 
-Rapports : LibreHU Helper (installe avec la ROM). Il contient le numero de serie de l'autoradio : le partager en prive.
+Rapports : LibreHU Helper (installe avec la ROM). Les numeros de serie, IMEI, adresses MAC et positions GPS y sont masques ; il reste des traces d'utilisation (applis, reseau) : le partager en prive.
 
 ## 8. Retour au stock
 
