@@ -1,0 +1,11 @@
+--- a/media/audioserver/audioserver.rc
++++ b/media/audioserver/audioserver.rc
+@@ -6,6 +6,8 @@
+     capabilities BLOCK_SUSPEND
+     ioprio rt 4
+     task_profiles ProcessCapacityHigh HighPerformance
++    # LibreHU: name of the audio HAL in the Jancar vendor, as in the stock audioserver.rc (librehuAudioHal40)
++    onrestart restart vendor.audio-hal-4-0
+     onrestart restart vendor.audio-hal
+     onrestart restart vendor.audio-hal-4-0-msd
+     onrestart restart audio_proxy_service
