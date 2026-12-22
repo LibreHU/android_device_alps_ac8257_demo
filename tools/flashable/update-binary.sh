@@ -6,7 +6,8 @@
 # met a jour le pilote ViPER4Android RE dans /vendor (sauf LibreHU/no-viper dans la memoire interne), puis retire les
 # applis du fabricant, le RRO MediaTek et l'ECNR uVoice apres les avoir sauvegardes dans la memoire interne (sauf
 # LibreHU/keep-vendor-apps ; README.md et restore.sh avec la sauvegarde), et met a sa place l'ECNR WebRTC de LibreHU
-# (annulation d'echo et reduction de bruit des appels ; sauf LibreHU/no-ecnr-webrtc). Ne touche jamais
+# (annulation d'echo et reduction de bruit des appels ; sauf LibreHU/no-ecnr-webrtc), et installe le paquet Vulkan
+# (obligatoire : le noyau de la ROM a le pilote GPU PowerVR DDK 1.11 depuis le 29/11/2026). Ne touche jamais
 # vbmeta : s'arrete sans rien ecrire si sa verification n'est pas desactivee. N'efface pas /data.
 OUTFD=$2
 ZIPFILE=$3
@@ -625,6 +626,45 @@ odm_sepolicy_install() {
 }
 odm_sepolicy_install || ui_print "SELinux GED: policy not installed, the rest of the ROM is (the GPU works without it)"
 
+# --- Vulkan (paquet librehu_gpu_ddk111_twrp.zip de la release latest-rc-4.19.325 du noyau, dossier gpu/ du zip,
+# tools/fetch_vulkan.sh) : espace utilisateur PowerVR DDK 1.11 a cote du vendor stock, sans en ecraser aucun fichier.
+# Il s'active sous un noyau qui a le pilote DDK 1.11 (ro.boot.librehu_gpu=1.11 : /vendor/etc/init/librehu_gpu_ddk111.rc),
+# c'est-a-dire le noyau de cette ROM depuis le merge de rc-4.19.325-vulkan dans rc-4.19.325 (29/11/2026) : sans lui,
+# l'ecran reste noir. Toujours installe (LibreHU/no-vulkan-package n'est plus suivi). Lance avec son propre
+# installateur (memes verifications que flashe a la main), dans un processus a part. Il monte et demonte lui-meme
+# vendor et system.
+vulkan_install() {
+	unzip -o -q "$ZIPFILE" 'gpu/librehu_gpu_ddk111_twrp.zip' -d $TMPD 2>/dev/null
+	VZ=$TMPD/gpu/librehu_gpu_ddk111_twrp.zip
+	[ -f $VZ ] || { ui_print "Vulkan: no package in this zip"; return 1; }
+	if [ -f $SDCARD/LibreHU/no-vulkan-package ]; then
+		ui_print "Vulkan: LibreHU/no-vulkan-package ignored: this ROM's kernel (PowerVR DDK 1.11) needs the package"
+	fi
+	E=$(grep ' gpu/librehu_gpu_ddk111_twrp.zip$' $TMPD/info/SHA256SUMS | cut -d' ' -f1)
+	[ -n "$E" ] && [ "$(sha256sum $VZ | cut -d' ' -f1)" = "$E" ] || { ui_print "Vulkan: package damaged (checksum)"; return 1; }
+	VX=$TMPD/gpux; rm -rf $VX; mkdir -p $VX
+	unzip -o -q $VZ META-INF/com/google/android/update-binary -d $VX || { ui_print "Vulkan: cannot extract the package"; return 1; }
+	sync
+	if [ $MOUNTED_VEN = 1 ]; then umount $VENMNT 2>/dev/null && MOUNTED_VEN=0; fi
+	ui_print " "
+	ui_print "Vulkan package (needed by this ROM's kernel, PowerVR DDK 1.11):"
+	ui_print "-----------------------------------------------------------"
+	sh $VX/META-INF/com/google/android/update-binary 3 "$OUTFD" $VZ
+	_rc=$?
+	ui_print "-----------------------------------------------------------"
+	rm -rf $VX $TMPD/gpu
+	return $_rc
+}
+VULKAN_OK=1
+if ! vulkan_install; then
+	VULKAN_OK=0
+	ui_print " "
+	ui_print "WARNING: Vulkan package NOT installed."
+	ui_print "This ROM's kernel (PowerVR DDK 1.11) shows nothing without it:"
+	ui_print "flash librehu_gpu_ddk111_twrp.zip (kernel release latest-rc-4.19.325)"
+	ui_print "BEFORE rebooting."
+fi
+
 # --- /data : jamais effacee ici
 if [ -f /data/system/packages.xml ] && ! grep -q "org.lineageos" /data/system/packages.xml 2>/dev/null; then
 	ui_print " "
@@ -640,6 +680,10 @@ if grep -q 'sdkVersion="28"' /data/system/packages.xml 2>/dev/null; then
 	ui_print "Android 10 is experimental: if anything goes wrong,"
 	ui_print "Wipe > Format Data, or restore the TWRP backup."
 fi
+
+# Sans le paquet Vulkan, l'ecran reste noir : le zip finit en erreur, sinon une mise a jour lancee par l'appli Mises a
+# jour ou par un script de TWRP redemarre aussitot, sans laisser le temps de lire l'avertissement ci-dessus.
+[ "$VULKAN_OK" = 1 ] || abort "LineageOS written, but NOT the Vulkan package: do not reboot, see the warning above"
 
 ui_print " "
 ui_print "Done. To go back: restore the TWRP backup."
