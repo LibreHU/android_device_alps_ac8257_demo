@@ -136,6 +136,12 @@
 #    MTK_GED_KPI). La libgui MediaTek du stock (classe GedKpiDebug) les donne a chaque dequeue / queue / acquire par
 #    /system/lib*/libged_kpi.so (depot vendor) ; la libgui d'AOSP non. Le correctif fait de meme, charge a la demande
 #    (sans la bibliotheque : sans effet), poignees hors de BufferQueueCore (ABI inchangee) ; marqueur librehuGedKpi.
+# 18. frameworks/av (lineage-patches/frameworks_av, 0006) : clock_nanosleep autorise dans le filtre seccomp des codecs
+#    (mediacodec-arm.policy). nanosleep y est deja ; un codec 32 bits du vendor qui attend par clock_nanosleep etait
+#    tue par le noyau (SIGSYS). Seul cet appel change ; trouve par ItzHoffe sur sa ROM pour AC8257.
+# 19. frameworks/av (lineage-patches/frameworks_av, 0007) : le HAL audio du vendor (vendor.audio-hal-4-0) redemarre avec
+#    audioserver, comme dans l'audioserver.rc du stock. AOSP ne connait pas ce nom, et le .rc du HAL (oneshot) compte
+#    sur cette regle (marqueur librehuAudioHal40).
 
 set -e
 TOP=${ANDROID_BUILD_TOP:-$PWD}
@@ -257,6 +263,13 @@ apply_patch frameworks/av services/audiopolicy/managerdefault/AudioPolicyManager
 # 17.
 apply_patch frameworks/native libs/gui/BufferQueueProducer.cpp librehuGedKpi \
     "$PATCHES/frameworks_native/0002-librehu-ged-kpi.patch" "informations d'images pour le GPU MediaTek (GED KPI)"
+# 18.
+apply_patch frameworks/av services/mediacodec/seccomp_policy/mediacodec-arm.policy \
+    '^clock_nanosleep: 1$' \
+    "$PATCHES/frameworks_av/0006-librehu-codec-clock-nanosleep.patch" "clock_nanosleep permis aux codecs (seccomp)"
+# 19.
+apply_patch frameworks/av media/audioserver/audioserver.rc librehuAudioHal40 \
+    "$PATCHES/frameworks_av/0007-librehu-audio-hal-restart.patch" "HAL audio du vendor relance avec audioserver"
 
 # 6. autochips.jar en module Soong (copie locale du depot vendor)
 VMK=$VENDOR/Android.mk
