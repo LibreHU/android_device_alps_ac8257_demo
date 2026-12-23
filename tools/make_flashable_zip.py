@@ -16,6 +16,9 @@ LineageOS 16.0's own zip (`mka bacon`, ota_from_target_files.py) cannot be made 
   update-binary only over an older LibreHU TWRP of the 1280x720 panel (getprop ro.librehu.twrp, persist.twrp.rotation);
 - vendor-cleanup/: README.md (why the maker's apps, MediaTek's framework overlay and the uVoice ECNR are removed) and
   restore.sh, copied with the backup that update-binary makes before removing them (tools/flashable/vendor-cleanup).
+- librehu/odm-sepolicy.sh: generator of the ODM SELinux policy (names, ioctls and devices of the vendor policy that
+  LineageOS leaves without effect), run by update-binary on the unit's own vendor policy
+  (tools/flashable/odm-sepolicy.sh).
 
     tools/make_flashable_zip.py <system.img (sparse or raw)> <prebuilt dir> <out.zip> [--build NAME] [--chunk-mib N]
 """
@@ -156,6 +159,9 @@ def main():
             z.write(os.path.join(viper, n), f"viper/{n}")
         for n in ("README.md", "restore.sh"):
             z.write(os.path.join(HERE, "flashable", "vendor-cleanup", n), f"vendor-cleanup/{n}")
+        # SELinux: generator of the ODM policy, run by update-binary on the unit's own vendor policy
+        # (tools/flashable/odm-sepolicy.sh, tested by tools/ci/test_odm_sepolicy.sh)
+        z.write(os.path.join(HERE, "flashable", "odm-sepolicy.sh"), "librehu/odm-sepolicy.sh")
         ecnr = os.path.join(a.prebuilt, "ecnr")
         if all(os.path.isfile(os.path.join(ecnr, n)) for n in ECNR_FILES):
             for n in ECNR_FILES:

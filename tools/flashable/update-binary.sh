@@ -485,14 +485,52 @@ elif ! ecnr_install; then
 fi
 
 
-# --- SELinux : la politique ODM des commandes GED (/vendor/odm/etc/selinux/odm_sepolicy.cil) des ROM Android 10 et
-# plus de LibreHU n'a pas lieu d'etre sous Android 9, ou la politique vendor stock suffit (aucune liste blanche
-# d'ioctl sur les fichiers) : retiree si un flash d'une ROM Android 10+ l'a laissee. Un fichier qui n'est pas de
-# LibreHU (premiere ligne) n'est jamais touche.
-O=$VENMNT/odm/etc/selinux/odm_sepolicy.cil
-if [ -f $O ] && head -n 1 $O | grep -q '^; LibreHU: GED ioctls (/proc/ged)'; then
-	rm -f $O && ui_print "SELinux GED: policy of an Android 10+ ROM removed (not needed on Android 9)"
-fi
+# --- SELinux : politique ODM generee depuis la politique du vendor installe (tools/flashable/odm-sepolicy.sh), dans
+# /vendor/odm/etc/selinux/odm_sepolicy.cil : sans partition odm, /odm pointe sur /vendor/odm et l'init (Android 9 a 14,
+# init/selinux.cpp) l'ajoute a la politique qu'il compile au demarrage. Elle relie les domaines de Jancar et MediaTek
+# aux regles que le vendor leur donne (LineageOS ne connait pas leurs noms), et
+# ouvre aux applis LibreHU les peripheriques de l'autoradio. Refaite a chaque flash ; un odm_sepolicy.cil qui n'est pas
+# de LibreHU n'est jamais touche. Un echec ici n'arrete pas l'installation : en SELinux permissif, les refus ne sont que
+# journalises.
+odm_sepolicy_install() {
+	unzip -o -q "$ZIPFILE" 'librehu/odm-sepolicy.sh' -d $TMPD 2>/dev/null
+	[ -f $TMPD/librehu/odm-sepolicy.sh ] || { ui_print "SELinux: no policy generator in this zip"; return 1; }
+	. $TMPD/librehu/odm-sepolicy.sh
+	OD=$VENMNT/odm/etc/selinux
+	O=$OD/odm_sepolicy.cil
+	if [ -f $O ] && ! head -n 1 $O | grep -qF "$ODM_SEPOLICY_MARK"; then
+		ui_print "SELinux: $O is not LibreHU's: left alone"
+		return 0
+	fi
+	odm_cil $VENMNT/etc/selinux 9 > $TMPD/odm_sepolicy.cil || {
+		ui_print "SELinux: cannot read vendor_sepolicy.cil"; return 1; }
+	if [ ! -s $TMPD/odm_sepolicy.cil ]; then
+		rm -f $O
+		ui_print "SELinux: nothing to add to the vendor policy"
+		return 0
+	fi
+	if cmp -s $TMPD/odm_sepolicy.cil $O; then
+		ui_print "SELinux: policy already in place"
+		return 0
+	fi
+	# dossiers crees au besoin, labels de la politique de la plateforme (/vendor/odm : vendor_file, etc : vendor_configs_file)
+	for d in $VENMNT/odm:vendor_file $VENMNT/odm/etc:vendor_configs_file $OD:vendor_configs_file; do
+		p=${d%%:*}
+		[ -d $p ] && continue
+		mkdir $p && chmod 0755 $p || { ui_print "SELinux: cannot create $p"; return 1; }
+		chown 0:0 $p 2>/dev/null
+		[ -z "$UJC_TEST" ] && chcon u:object_r:${d#*:}:s0 $p
+	done
+	# relu avant de remplacer l'ancien : un fichier tronque (vendor plein) empecherait Android de demarrer
+	cp $TMPD/odm_sepolicy.cil $O.librehu.new && cmp -s $TMPD/odm_sepolicy.cil $O.librehu.new || {
+		rm -f $O.librehu.new; ui_print "SELinux: cannot write into $OD (vendor full?)"; return 1; }
+	chmod 0644 $O.librehu.new; chown 0:0 $O.librehu.new 2>/dev/null
+	[ -z "$UJC_TEST" ] && chcon u:object_r:vendor_configs_file:s0 $O.librehu.new
+	mv -f $O.librehu.new $O || { rm -f $O.librehu.new; ui_print "SELinux: cannot install $O"; return 1; }
+	ui_print "SELinux: $(grep -c '^(' $O) rule(s) in /vendor/odm/etc/selinux/odm_sepolicy.cil"
+	return 0
+}
+odm_sepolicy_install || ui_print "SELinux: policy not installed, the rest of the ROM is (it works without it)"
 
 # --- TWRP (recovery/twrp.img du zip : derniere release twrp-build-<N> de la branche twrp de ce depot,
 # tools/ci/fetch_twrp.py) ecrite dans recovery seulement si elle est plus recente que celle qui tourne (decision du
