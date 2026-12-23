@@ -158,8 +158,30 @@ one kept: the repository's 10 GB of cache are shared), releases `lineage-17.1-<d
   involves it); `sesearch`: the 11 domains denied in the logs have the rule. `tools/ci/test_odm_sepolicy.sh` (CI)
   compiles the generator's output in a minimal policy (the unit's vendor is never published) and rejects a malformed
   rule.
-- The Android 9 zips (16.0, crDroid 9.0) remove this file when an Android 10+ ROM left it: the stock vendor policy is
-  enough there.
+- The Android 9 zips (16.0, crDroid 9.0) write the same file without these `allowx` rules, not needed on Android 9.
+
+## SELinux: rules of the Jancar vendor linked to LineageOS again (23/12/2026)
+
+- Seen: with the GED commands allowed, the logs still held hundreds of kinds of denials of the Jancar and MediaTek
+  services (`hal_backcar_daemon`, `hal_avmhal_daemon`, `hal_fastdisplay`, `hal_iap`, `hal_metalogo`, `hal_cem_daemon`,
+  `hal_dvr`...), allowed on the stock system.
+- Cause: the vendor policy names the types of its original system through versioned attributes
+  (`hal_backcar_daemon_28_0`), which the system's `mapping/28.0.cil` links to the types. Jancar and MediaTek added their
+  types to the stock system; LineageOS does not have them, so 85 of these attributes stay empty and more than 1200 rules
+  of the vendor apply to nothing.
+- Fix, in the same `odm_sepolicy.cil`:
+  - each versioned attribute linked to the type of the same name, when the vendor itself declares that type
+    (`plat_pub_versioned.cil`): no right the stock system does not give, no effect for the names LineageOS already links
+    (checked: the policy is the same with the whole list or with the lost names only);
+  - the ioctls of `/proc/lk_env` and `/proc/perfmgr/perf_ioctl`, under the same Android 10 allow list as GED;
+  - `priv_app` (LibreHU apps): MFi chip, FM radio, serial line of the MCU, I2C bus of the audio processor.
+- `sepolicy/private/genfs_contexts`: the kernel's dummy battery (`librehu-battery`) gets the label of battery files,
+  which `healthd` and the health HAL may read.
+- Checked offline on the policies of the 16.0 and 17.1 ROMs compiled with the stock vendor: `secilc` OK with init's
+  options; denials recorded on head units and replayed against these policies: about 1700 kinds denied before, 850 (16.0)
+  and 700 (17.1) after, nearly all of them denied by the stock system too.
+- SELinux stays **permissive**: these rules clean the logs and prepare a strict mode, which still needs the rules for the
+  remaining denials and tests on the head unit.
 
 ## To check on the unit
 
