@@ -83,8 +83,10 @@ $b[123] = $b[123] -bor 3
    `/vendor/lib[64]/soundfx` and declares it in `/vendor/etc/audio_effects.xml` (original copy `.v4a-orig` next to
    it): the `viper4android-re` zip is no longer needed. The `viper4android-re-restore` zip removes it and creates
    `/sdcard/LibreHU/no-viper`, which stops the next zips from putting it back (the `viper4android-re` zip deletes it).
-   It removes the SELinux policy of the GED commands (`/vendor/odm/etc/selinux/odm_sepolicy.cil`) an Android 10+
-   LibreHU ROM may have left: not needed on Android 9, where the stock vendor policy is enough.
+   It writes `/vendor/odm/etc/selinux/odm_sepolicy.cil`, generated from the SELinux policy of the installed vendor
+   (`tools/flashable/odm-sepolicy.sh`): the rules the vendor gives to the Jancar and MediaTek services apply again
+   (LineageOS does not know their names), and the LibreHU apps may open the MFi chip, the FM radio, the MCU line and the
+   I2C bus. SELinux stays permissive. A file of that name that is not LibreHU's is never touched.
 6. *Reboot -> System*. The first boot takes a few minutes; the boot menu starts Android by itself after 3 seconds.
 
 ## 5. First boot
