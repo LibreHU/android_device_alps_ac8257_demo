@@ -1,0 +1,6 @@
+# Copyright (C) 2026 LibreHU
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Batterie factice du noyau LibreHU (drivers/power/supply/librehu_battery.c) : label des fichiers de batterie, que
+# healthd et le HAL health peuvent lire. Sans lui : « sysfs » generique, lecture de « present » refusee a chaque releve.
+genfscon sysfs /devices/platform/librehu-battery/power_supply u:object_r:sysfs_batteryinfo:s0
