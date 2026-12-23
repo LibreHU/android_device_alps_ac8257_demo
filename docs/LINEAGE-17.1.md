@@ -164,8 +164,30 @@ la main. Séparée de celle de `lineage-16.0` : groupe de concurrence `lineage-1
   avec et sans (aucun ne le concerne) ; `sesearch` : les 11 domaines refusés dans les journaux ont la règle.
   `tools/ci/test_odm_sepolicy.sh` (CI) compile la sortie du générateur dans une politique minimale (le vendor de
   l'unité n'est jamais publié) et refuse une règle mal formée.
-- Les zips Android 9 (16.0, crDroid 9.0) retirent ce fichier s'il a été laissé par une ROM Android 10+ : la
-  politique vendor stock y suffit.
+- Les zips Android 9 (16.0, crDroid 9.0) écrivent le même fichier sans ces règles `allowx`, inutiles sous Android 9.
+
+## SELinux : règles du vendor Jancar reliées à LineageOS (23/12/2026)
+
+- Constat : une fois les commandes GED permises, il restait dans les journaux des centaines de sortes de refus des services
+  Jancar et MediaTek (`hal_backcar_daemon`, `hal_avmhal_daemon`, `hal_fastdisplay`, `hal_iap`, `hal_metalogo`,
+  `hal_cem_daemon`, `hal_dvr`...), permis par le système stock.
+- Cause : la politique vendor cite les types du système d'origine par des attributs versionnés
+  (`hal_backcar_daemon_28_0`), que le fichier `mapping/28.0.cil` du système relie aux types. Jancar et MediaTek ont ajouté
+  leurs types au système stock ; LineageOS ne les a pas, 85 de ces attributs restent vides et plus de 1200 règles du
+  vendor ne s'appliquent à rien.
+- Correctif, dans le même `odm_sepolicy.cil` :
+  - chaque attribut versionné relié au type du même nom, quand le vendor déclare lui-même ce type
+    (`plat_pub_versioned.cil`) : aucun droit nouveau par rapport au système stock, aucun effet pour les noms que LineageOS
+    relie déjà (vérifié : politique identique avec la liste complète ou avec les seuls noms perdus) ;
+  - les ioctl de `/proc/lk_env` et de `/proc/perfmgr/perf_ioctl`, sous la même liste blanche d'Android 10 que GED ;
+  - `priv_app` (applis LibreHU) : puce MFi, radio FM, liaison série du MCU, bus I2C du processeur audio.
+- `sepolicy/private/genfs_contexts` : la batterie factice du noyau (`librehu-battery`) a le label des fichiers de
+  batterie, que `healthd` et le HAL health peuvent lire.
+- Vérifié hors ligne sur les politiques des ROM 16.0 et 17.1 compilées avec le vendor stock : `secilc` OK avec les options
+  de l'init ; refus relevés sur des autoradios et rejoués contre ces politiques : environ 1700 sortes refusées avant,
+  850 (16.0) et 700 (17.1) après, presque toutes refusées aussi par le système stock.
+- SELinux reste **permissif** : ces règles nettoient les journaux et préparent un mode strict, qui demande encore les
+  règles des refus restants et des essais sur l'autoradio.
 
 ## Points à vérifier sur l'unité
 
