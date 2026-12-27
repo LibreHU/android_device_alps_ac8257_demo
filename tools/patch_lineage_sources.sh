@@ -105,6 +105,10 @@
 # 14. frameworks/av (lineage-patches/frameworks_av, 0005) : le HAL audio du vendor (vendor.audio-hal-4-0) redemarre avec
 #    audioserver, comme dans l'audioserver.rc du stock. AOSP ne connait pas ce nom, et le .rc du HAL (oneshot) compte
 #    sur cette regle (marqueur librehuAudioHal40).
+# 15. packages/apps/Bluetooth (lineage-patches/packages_apps_Bluetooth, 0003) : l'appli Bluetooth relancee apres un plantage
+#    replantait en boucle. MapClientService (messages du telephone) y est arrete sans avoir demarre, et retirait alors
+#    une ecoute jamais posee (IllegalArgumentException, Receiver not registered). Comme dans Android 11, l'ecoute est
+#    creee au demarrage et retiree seulement si elle existe (marqueur librehuMapStop).
 
 set -e
 TOP=${ANDROID_BUILD_TOP:-$PWD}
@@ -218,6 +222,9 @@ apply_patch frameworks/av services/mediacodec/seccomp_policy/mediacodec-arm.poli
 # 14.
 apply_patch frameworks/av media/audioserver/audioserver.rc librehuAudioHal40 \
     "$PATCHES/frameworks_av/0005-librehu-audio-hal-restart.patch" "HAL audio du vendor relance avec audioserver"
+# 15.
+apply_patch packages/apps/Bluetooth src/com/android/bluetooth/mapclient/MapClientService.java librehuMapStop \
+    "$PATCHES/packages_apps_Bluetooth/0003-librehu-map-client-stop.patch" "appli Bluetooth relancee apres un plantage"
 
 # mode souple sans --check : le build continue meme s'il manque un correctif (deja signale)
 [ "$SOFT" = 1 ] && [ $CHECK = 0 ] && exit 0

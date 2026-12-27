@@ -1,0 +1,36 @@
+--- a/src/com/android/bluetooth/mapclient/MapClientService.java
++++ b/src/com/android/bluetooth/mapclient/MapClientService.java
+@@ -59,7 +59,10 @@
+     private MnsService mMnsServer;
+     private BluetoothAdapter mAdapter;
+     private static MapClientService sMapClientService;
+-    private MapBroadcastReceiver mMapReceiver = new MapBroadcastReceiver();
++    // librehuMapStop (LibreHU): receiver made in start() and dropped in stop(), as in Android 11. After a crash of the
++    // Bluetooth app this service is stopped without having been started: unregisterReceiver() then threw, and the
++    // app crashed again and again.
++    private MapBroadcastReceiver mMapReceiver;
+ 
+     public static synchronized MapClientService getMapClientService() {
+         if (sMapClientService == null) {
+@@ -256,6 +259,7 @@
+ 
+         mAdapter = BluetoothAdapter.getDefaultAdapter();
+ 
++        mMapReceiver = new MapBroadcastReceiver();
+         IntentFilter filter = new IntentFilter();
+         filter.addAction(BluetoothDevice.ACTION_SDP_RECORD);
+         filter.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+@@ -270,7 +274,12 @@
+         if (DBG) {
+             Log.d(TAG, "stop()");
+         }
+-        unregisterReceiver(mMapReceiver);
++        if (mMapReceiver != null) {
++            unregisterReceiver(mMapReceiver);
++            mMapReceiver = null;
++        } else {
++            Log.w(TAG, "stop() without start(), no receiver to remove");
++        }
+         if (mMnsServer != null) {
+             mMnsServer.stop();
+         }
