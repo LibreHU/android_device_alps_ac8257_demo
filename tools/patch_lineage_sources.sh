@@ -138,6 +138,11 @@
 #    replantait en boucle. MapClientService (messages du telephone) y est arrete sans avoir demarre, et retirait alors
 #    une ecoute jamais posee (IllegalArgumentException, Receiver not registered). Comme dans Android 11, l'ecoute est
 #    creee au demarrage et retiree seulement si elle existe (marqueur librehuMapStop).
+# 21. system/core (lineage-patches/system_core, 0001) : le vendor d'un autre autoradio peut monter une partition sur un dossier
+#    absent de ce systeme (racine en lecture seule : il ne peut pas etre cree au demarrage). fs_mgr comptait une erreur, et init
+#    ne lancait aucun service principal (animation de demarrage sans fin). La partition est maintenant sautee et dite dans le
+#    journal (« No folder ... in this system »), comme une partition « nofail » d'Android. Une partition dont le dossier existe
+#    (/data, /cache) arrete le demarrage comme avant (marqueur librehuNoMountPoint).
 
 set -e
 TOP=${ANDROID_BUILD_TOP:-$PWD}
@@ -260,6 +265,9 @@ apply_patch frameworks/av media/audioserver/audioserver.rc librehuAudioHal40 \
 # 20.
 apply_patch packages/apps/Bluetooth src/com/android/bluetooth/mapclient/MapClientService.java librehuMapStop \
     "$PATCHES/packages_apps_Bluetooth/0002-librehu-map-client-stop.patch" "appli Bluetooth relancee apres un plantage"
+# 21. (apres 1 : meme fichier)
+apply_patch system/core fs_mgr/fs_mgr.cpp librehuNoMountPoint \
+    "$PATCHES/system_core/0001-librehu-no-mount-point.patch" "partition d'un autre autoradio sans dossier dans ce systeme"
 
 # 6. autochips.jar en module Soong (copie locale du depot vendor)
 VMK=$VENDOR/Android.mk

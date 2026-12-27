@@ -1,0 +1,23 @@
+From: LibreHU
+Subject: [PATCH] fs_mgr: a partition without a folder in this system no longer stops the boot
+
+The fstab of the stock vendor may mount a partition on a folder that this system does not have
+(another head unit with the same chip). When the folder cannot be made, the mount fails and
+fs_mgr_mount_all() reports an error: init then starts no main service and the unit stays on the
+boot animation. Such a partition is now skipped and told in the log, as Android does for the
+"nofail" ones. A partition whose folder exists (/data, /cache...) stops the boot as before.
+--- a/fs_mgr/fs_mgr.cpp
++++ b/fs_mgr/fs_mgr.cpp
+@@ -1305,6 +1305,12 @@
+                         "partition on %s at %s options: %s",
+                         attempted_entry.blk_device.c_str(), attempted_entry.mount_point.c_str(),
+                         attempted_entry.fs_options.c_str());
++            } else if (access(attempted_entry.mount_point.c_str(), F_OK) != 0) {
++                // librehuNoMountPoint (LibreHU): partition of another unit, whose folder is not in this system. The
++                // read-only root cannot get it at boot. Skipped like a "nofail" one: counted as an error, it kept
++                // init from starting Android. A folder that exists (/data, /cache) still counts.
++                PERROR << "No folder " << attempted_entry.mount_point << " in this system, "
++                       << attempted_entry.blk_device << " not mounted";
+             } else {
+                 PERROR << android::base::StringPrintf(
+                         "Failed to mount an un-encryptable or wiped partition "
