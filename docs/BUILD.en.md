@@ -217,6 +217,8 @@ device/alps/ac8257_demo/tools/patch_lineage_sources.sh
     the MediaTek GED GPU driver through `libged_kpi.so` (GED KPI); vendor audio HAL
     restarted with `audioserver`; not in the stock ROM: `clock_nanosleep` allowed for the codecs (seccomp filter).
     Details: `tools/patch_lineage_sources.sh`.
+  - `packages/apps/Bluetooth` (`tools/lineage-patches`): the Bluetooth app restarted after a crash no longer crashes
+    again and again (`MapClientService` stopped without having been started, fixed as in Android 11).
   - `system/vold` (`tools/lineage-patches`): USB drives from a Mac. MBR type 0xaf and Apple HFS+ / APFS GPT partitions
     become public volumes, APFS is recognised by its signature (blkid does not know it), HFS / HFS+ are mounted for
     `media_rw` like FAT, APFS read-only; mounted only when the kernel has the filesystem. NTFS (ntfs-3g) and exFAT

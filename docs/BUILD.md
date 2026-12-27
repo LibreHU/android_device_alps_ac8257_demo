@@ -219,6 +219,8 @@ device/alps/ac8257_demo/tools/patch_lineage_sources.sh
     images signalées au pilote GPU GED de MediaTek par `libged_kpi.so` (GED KPI) ; HAL audio du
     vendor redémarré avec `audioserver` ; en plus du stock, `clock_nanosleep` permis aux codecs (filtre seccomp).
     Détails : `tools/patch_lineage_sources.sh`.
+  - `packages/apps/Bluetooth` (`tools/lineage-patches`) : l'appli Bluetooth relancée après un plantage ne replante plus en
+    boucle (`MapClientService` arrêté sans avoir démarré, corrigé comme dans Android 11).
   - `system/vold` (`tools/lineage-patches`) : clés USB d'un Mac. Partitions MBR 0xaf et GPT Apple HFS+ / APFS
     acceptées comme volumes publics, APFS reconnu à sa signature (blkid ne le connaît pas), HFS / HFS+ montés au nom
     de `media_rw` comme le FAT, APFS en lecture seule ; monté seulement si le noyau a le système de fichiers.
