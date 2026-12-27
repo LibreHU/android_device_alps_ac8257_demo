@@ -142,6 +142,11 @@
 # 19. frameworks/av (lineage-patches/frameworks_av, 0007) : le HAL audio du vendor (vendor.audio-hal-4-0) redemarre avec
 #    audioserver, comme dans l'audioserver.rc du stock. AOSP ne connait pas ce nom, et le .rc du HAL (oneshot) compte
 #    sur cette regle (marqueur librehuAudioHal40).
+# 20. system/core (lineage-patches/system_core, 0001) : le vendor d'un autre autoradio peut monter une partition sur un dossier
+#    absent de ce systeme (racine en lecture seule : il ne peut pas etre cree au demarrage). fs_mgr comptait une erreur, et init
+#    ne lancait aucun service principal (animation de demarrage sans fin). La partition est maintenant sautee et dite dans le
+#    journal (« No folder ... in this system »), comme une partition « nofail » d'Android. Une partition dont le dossier existe
+#    (/data, /cache) arrete le demarrage comme avant (marqueur librehuNoMountPoint).
 
 set -e
 TOP=${ANDROID_BUILD_TOP:-$PWD}
@@ -266,6 +271,9 @@ apply_patch frameworks/av services/mediacodec/seccomp_policy/mediacodec-arm.poli
 # 19.
 apply_patch frameworks/av media/audioserver/audioserver.rc librehuAudioHal40 \
     "$PATCHES/frameworks_av/0007-librehu-audio-hal-restart.patch" "HAL audio du vendor relance avec audioserver"
+# 20. (apres 1 : meme fichier)
+apply_patch system/core fs_mgr/fs_mgr.cpp librehuNoMountPoint \
+    "$PATCHES/system_core/0001-librehu-no-mount-point.patch" "partition d'un autre autoradio sans dossier dans ce systeme"
 
 # 6. autochips.jar en module Soong (copie locale du depot vendor)
 VMK=$VENDOR/Android.mk
