@@ -92,7 +92,9 @@ BOARD_BUILD_SYSTEM_ROOT_IMAGE := true
 # (zygote...) : Android ne demarre pas (AOSP pie, fs_mgr.cpp et init/builtins.cpp, queue_fs_event). Reperes par
 # Reo Au In (reparation du build du 07/11/2026). /vendor est cree par le build (BOARD_PREBUILT_VENDORIMAGE).
 # Droits du stock : config.fs ; labels : sepolicy/private/file_contexts.
-BOARD_ROOT_EXTRA_FOLDERS := avm jancar
+# /protect_f et /protect_s : vides et sans effet sur l'UJC201 (son vendor monte ces partitions sous /mnt/vendor), prevus
+# pour un autre autoradio dont le vendor les monterait a la racine, comme la XY Auto 9520 (AC8227L).
+BOARD_ROOT_EXTRA_FOLDERS := avm jancar protect_f protect_s
 TARGET_FS_CONFIG_GEN := $(DEVICE_PATH)/config.fs
 
 # Vendor stock (Android 9, PPR1.180610.011) : image lue sur l'unite par tools/get_vendor_img.sh,
